@@ -84,10 +84,10 @@ on conflict (slug) do nothing;
 
 insert into site_stats (key, value, suffix, label, sort_order)
 values
-('agents',   500,  '+', '入驻智能体',   1),
-('creators', 1000, '+', '活跃创业者',   2),
-('courses',  100,  '+', '精品课程',     3),
-('partners', 50,   '+', '生态伙伴企业', 4)
+('agents',   3000, '+ m²', '首期空间',   1),
+('creators', 5,    '+ 月', '工位免租期', 2),
+('courses',  8,    '+',    '赋能体系',   3),
+('partners', 4,    '+ 类', '订单来源',   4)
 on conflict (key) do nothing;
 
 -- ── 3) 校验 ────────────────────────────────────────────────────────────────

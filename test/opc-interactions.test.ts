@@ -353,15 +353,19 @@ describe('表单提交反馈与输出安全', () => {
     assert.ok(interactionSource.includes('const response = await fetch(LEAD_ENDPOINT'));
     assert.ok(interactionSource.includes('await response.json'));
     assert.ok(interactionSource.includes('!response.ok || !result.ok'));
-    assert.ok(interactionSource.includes('文案已生成，但后台提交失败'));
-    assert.ok(interactionSource.includes('文案已生成并提交后台'));
+    // 2026-11-11 需求：提交只提示成功 / 失败，不再回显生成的文案卡
+    assert.ok(interactionSource.includes('✓ 提交成功，已进入社区线索池'));
+    assert.ok(interactionSource.includes('提交失败：'));
     assert.ok(interactionSource.includes("button.textContent = '提交中…'"));
     assert.ok(interactionSource.includes('button.disabled = false'));
   });
 
-  test('供需提交状态写入结果卡，不再静默吞错', () => {
-    assert.ok(interactionSource.includes("sdOut?.querySelector('.sdout__hd span')"));
-    assert.ok(interactionSource.includes("sdOut?.querySelector('.sdout__note')"));
+  test('供需提交状态写入 okbox 状态框，卡片已生成区域整体下线', () => {
+    assert.ok(interactionSource.includes('sdOut.textContent'), '状态文案必须用 textContent 写入');
+    assert.ok(!interactionSource.includes("sdOut?.querySelector('.sdout__hd span')"), '.sdout__ 结构已不存在');
+    assert.ok(!interactionSource.includes("sdOut?.querySelector('.sdout__note')"), '.sdout__ 结构已不存在');
+    assert.ok(!interactionSource.includes('buildMarketCardText'), '前台不再为展示而生成文案卡');
+    assert.ok(!interactionSource.includes('sdCopy'), '复制文案按钮已随卡片一起下线');
     assert.ok(!interactionSource.includes('网络失败不阻断卡片生成'));
   });
 

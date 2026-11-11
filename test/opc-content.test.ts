@@ -321,24 +321,30 @@ test('需要接后台的交互节点（表单 / 智能体目录）在产物里�
     'give-product', 'give-scope', 'give-tel', 'give-when',
     'need-budget', 'need-contact', 'need-detail', 'need-oneline', 'need-org',
     'need-tel', 'need-when',
-    'publish', 'sdCopy', 'sdGive', 'sdNeed', 'sdOut', 'sdText',
+    'publish', 'sdGive', 'sdNeed', 'sdOut',
   ]);
 });
 
-test('供需页初始只展示供给表单，需求表单与结果卡保留 hidden 状态', () => {
+test('供需页初始只展示供给表单，需求表单保留 hidden 状态', () => {
   const html = pagesSource['/market'].html;
-  const need = /<form\b[^>]*id="sdNeed"[^>]*>/.exec(html)?.[0] ?? '';
-  const give = /<form\b[^>]*id="sdGive"[^>]*>/.exec(html)?.[0] ?? '';
-  const out = /<div\b[^>]*id="sdOut"[^>]*>/.exec(html)?.[0] ?? '';
+  const need = html.match(/<form\b[^>]*id="sdNeed"[^>]*>/)?.[0] ?? '';
+  const give = html.match(/<form\b[^>]*id="sdGive"[^>]*>/)?.[0] ?? '';
   assert.match(need, /\shidden(?:=|\s|>)/, '需求表单初始必须隐藏');
   assert.doesNotMatch(give, /\shidden(?:=|\s|>)/, '供给表单初始必须展示');
-  assert.match(out, /\shidden(?:=|\s|>)/, '结果卡初始必须隐藏');
 });
 
-test('供需结果卡不再宣称是静态演示，说明与真实后台提交一致', () => {
+test('供需「卡片已生成」结果卡整体下线，只留 okbox 提交状态框', () => {
+  // 2026-11-11 需求：提交只提示成功 / 失败，不再回显生成的文案卡片。
   const html = pagesSource['/market'].html;
-  assert.ok(!html.includes('这是静态演示版'));
-  assert.ok(html.includes('运营审核'));
+  for (const gone of ['卡片已生成', '复制文案', 'sdText', 'sdCopy', 'sdout', '这是静态演示版']) {
+    assert.ok(!html.includes(gone), `结果卡痕迹不得残留：${gone}`);
+  }
+  // 状态框：与入驻表单同款 okbox，初始隐藏交给 CSS（display:none），
+  // 不用 hidden 属性——切换 Tab 时 JS 靠 class 收起，两套机制并存会打架。
+  const out = html.match(/<div\b[^>]*id="sdOut"[^>]*>/)?.[0] ?? '';
+  assert.match(out, /class="okbox"/, '状态框应为 okbox');
+  assert.match(out, /role="status"/, '状态框应可被读屏播报');
+  assert.doesNotMatch(out, /\shidden(?:=|\s|>)/, '状态框不应带 hidden 属性');
 });
 
 test('供需首屏 CTA 与双 Tab 一一对应（#publish-need / #publish-give）', () => {

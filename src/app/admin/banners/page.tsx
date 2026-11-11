@@ -19,12 +19,7 @@ export default async function AdminBannersPage() {
   const rows = await listHomeBanners();
 
   return (
-    <AdminShell
-      active="banners"
-      title="首页 Banner"
-      desc="首页首屏背景轮播。已发布的图按排序从小到大播放，底部步骤条和左右切换由前台自动生成。"
-      dbConfigured={isSupabaseConfigured()}
-    >
+    <AdminShell active="banners" title="首页 Banner" dbConfigured={isSupabaseConfigured()}>
       <div className="mt-1">
         <HomeBannersManager rows={rows} />
       </div>

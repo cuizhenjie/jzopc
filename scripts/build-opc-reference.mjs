@@ -267,16 +267,20 @@ function moveJoinOkOutsideForm(html) {
 }
 
 /**
- * 供需发布表单的提示语：参考站原文说「静态演示版：内容不会上传服务器，只在您本机生成」——
- * 那对参考站成立，但**对本站不成立**（本站表单直连 POST /api/leads，线索真的入库）。
- * 照抄会在页面上对用户说假话，因此这里改成准确口径。
+ * 把 /market 的「卡片已生成」结果卡整块换成一条轻量状态框（2026-11-11 需求）。
  *
- * 快照保持忠实（只改备案号），项目专属的文案修正统一放在这一层。
+ * 参考站原文的 sdout 结果卡（卡片已生成 + 发布文案 + 复制按钮 + 演示说明）
+ * 是「本地生成文案」时代的产物；本站表单直连后台入库后，提交只需告知
+ * 成功 / 失败，不再回显生成的文案卡片。这里换成与入驻表单同款的 .okbox
+ * 状态框（#sdOut 保留 id，初始由 CSS display:none 隐藏，JS 按需点亮）。
+ *
+ * 匹配从 sdout 开标签吃到它的闭标签（内部仅两层嵌套 div，非贪婪配对
+ * 「倒数第二个 </div> + 尾随 </div>」正好落在块级闭合上；该块全站仅此一处）。
  */
-function correctMarketFormNote(html) {
+function replaceMarketResultCardWithStatus(html) {
   return html.replace(
-    /这是静态演示版：内容不会上传服务器，只在您本机生成。正式收集系统上线后，此表单直连后台并进入撮合池。/,
-    '提交后进入社区线索池，由运营审核并对接；如后台提交失败，仍可复制文案自行对接。',
+    /<div class="sdout" id="sdOut"[^>]*>[\s\S]*?(<\/div>)\s*<\/div>/,
+    '<div class="okbox" id="sdOut" role="status" aria-live="polite"></div>\n    $1',
   );
 }
 
@@ -689,7 +693,6 @@ function compilePage(route) {
   html = stripRandomIds(html);
   html = promoteCheckboxChips(html);
   html = promoteAgreeCheckbox(html);
-  html = correctMarketFormNote(html);
   html = differentiatePublishCtas(html);
   // 入驻表单两处修正只作用于 /apply：market 表单有同名字段（contact/tel），
   // 不能让 name 匹配跨页误伤。
@@ -697,9 +700,10 @@ function compilePage(route) {
     html = wireJoinFormLabels(html);
     html = wireAgreementLinks(html);
   }
-  // /market 的四处修正同样只作用于本页：改名 / 删提示 / 改错误文案 /
-  // 补 label 关联（两表单同名不同义，wireMarketFormLabels 内部按表单分块处理）。
+  // /market 的五处修正同样只作用于本页：结果卡换状态框 / 改名 / 删提示 /
+  // 改错误文案 / 补 label 关联（两表单同名不同义，wireMarketFormLabels 内部按表单分块处理）。
   if (route.path === '/market') {
+    html = replaceMarketResultCardWithStatus(html);
     html = wireMarketFormLabels(html);
     html = renameMarketSubmitButton(html);
     html = removeMarketFreeHints(html);

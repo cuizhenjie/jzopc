@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import {
   LEAD_ENDPOINT,
   buildApplyLeadPayload,
-  buildMarketCardText,
   buildMarketLeadPayload,
   filterAgents,
   type MarketFormValues,
@@ -24,7 +23,7 @@ import { mountHeroCarousel } from '@/lib/opc/hero-carousel';
  *   - 回到顶部（.totop）
  *   - 社区动态类目筛选（[data-news-filter]；卡片跳转交给原生链接）
  *   - 智能体目录：分类 chips + 关键词搜索 + 显示更多（#agentChips/#agentGrid/#agentCount/#agentMore）
- *   - 供需发布：需求/供给双 Tab + 表单校验 + 生成发布卡片（#sdNeed/#sdGive/#sdOut/#sdText/#sdCopy）
+ *   - 供需发布：需求/供给双 Tab + 表单校验 + 提交并提示成功/失败（#sdNeed/#sdGive/#sdOut 状态框）
  *   - 入驻意向表：校验 + 提交到后台线索接口（#joinForm/#joinOk）
  *   - 首页首屏轮播：左右切换、底部步骤条、自动播放（.hero）
  *
@@ -201,15 +200,14 @@ export default function ReferenceInteractions({ route }: { route: string }) {
       render();
     }
 
-    /* ---------- 供需发布：双 Tab + 表单 + 生成卡片 ---------- */
+    /* ---------- 供需发布：双 Tab + 表单 + 提交状态 ---------- */
     const sdTabs = Array.from(document.querySelectorAll<HTMLElement>('.sdtabs__b'));
     const sdForms = {
       need: document.getElementById('sdNeed') as HTMLFormElement | null,
       give: document.getElementById('sdGive') as HTMLFormElement | null,
     };
+    /** 提交结果状态框（okbox，成功 / 失败共用，文案由 JS 写入）。 */
     const sdOut = document.getElementById('sdOut');
-    const sdText = document.getElementById('sdText');
-    const sdCopy = document.getElementById('sdCopy');
 
     const picked = (form: HTMLFormElement, name: string): string[] =>
       Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)).map((i) => i.value);
@@ -267,8 +265,17 @@ export default function ReferenceInteractions({ route }: { route: string }) {
       scope: valueOf(form, 'scope'),
     });
 
-    const buildSdCard = (form: HTMLFormElement, isNeed: boolean): string =>
-      buildMarketCardText(isNeed ? 'need' : 'give', sdValues(form, isNeed));
+    /** 点亮 / 熄灭提交状态框（textContent 写入，不拼 HTML）。 */
+    const showSdStatus = (text: string) => {
+      if (!sdOut) return;
+      sdOut.textContent = text;
+      sdOut.classList.add('on');
+      sdOut.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    const clearSdStatus = () => {
+      sdOut?.classList.remove('on');
+      if (sdOut) sdOut.textContent = '';
+    };
 
     const selectSdTab = (kind: 'need' | 'give') => {
       sdTabs.forEach((other) => {
@@ -278,7 +285,8 @@ export default function ReferenceInteractions({ route }: { route: string }) {
       });
       if (sdForms.need) sdForms.need.hidden = kind !== 'need';
       if (sdForms.give) sdForms.give.hidden = kind !== 'give';
-      if (sdOut) sdOut.hidden = true;
+      // 换 Tab 熄灭上一张表单留下的提交状态（.on 控制 okbox 显隐）
+      clearSdStatus();
     };
 
     sdTabs.forEach((tab) => {
@@ -314,14 +322,6 @@ export default function ReferenceInteractions({ route }: { route: string }) {
         });
       });
 
-    const setSdStatus = (status: string, note: string, failed = false) => {
-      const statusEl = sdOut?.querySelector('.sdout__hd span');
-      const noteEl = sdOut?.querySelector('.sdout__note');
-      if (statusEl) statusEl.textContent = status;
-      if (noteEl) noteEl.textContent = note;
-      sdOut?.classList.toggle('is-error', failed);
-    };
-
     Object.entries(sdForms).forEach(([key, form]) => {
       if (!form) return;
       const isNeed = key === 'need';
@@ -333,19 +333,13 @@ export default function ReferenceInteractions({ route }: { route: string }) {
           form.querySelector('.field.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
-        const card = buildSdCard(form, isNeed);
-        if (sdText) sdText.textContent = card;
-        if (sdOut) {
-          sdOut.hidden = false;
-          sdOut.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        setSdStatus('正在提交后台，请稍候…', '提交完成前请勿重复操作。');
         const originalLabel = button?.textContent?.trim() || '提交';
         if (button) {
           button.disabled = true;
           button.textContent = '提交中…';
         }
-        // 直连后台：供需发布进入线索池，由运营在后台跟进并上架
+        // 直连后台：供需发布进入线索池，由运营在后台跟进并上架。
+        // 2026-11-11 起**只提示成功 / 失败**，不再回显「卡片已生成」文案卡。
         try {
           const response = await fetch(LEAD_ENDPOINT, {
             method: 'POST',
@@ -354,17 +348,10 @@ export default function ReferenceInteractions({ route }: { route: string }) {
           });
           const result = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string };
           if (!response.ok || !result.ok) throw new Error(result.message || '提交失败');
-          setSdStatus(
-            '文案已生成并提交后台，待运营审核上架',
-            '社区运营将在线索列表跟进；您也可以复制文案，直接发给社区对接人。',
-          );
+          showSdStatus('✓ 提交成功，已进入社区线索池，待运营审核上架后对接。');
         } catch (error) {
           const reason = error instanceof Error ? error.message : '网络异常，请稍后重试';
-          setSdStatus(
-            '文案已生成，但后台提交失败，请重试；也可复制文案自行对接',
-            `失败原因：${reason}。表单内容仍保留在页面中，修正后可重新提交。`,
-            true,
-          );
+          showSdStatus(`提交失败：${reason}。表单内容仍保留，可重试或直接联系社区对接人。`);
         } finally {
           if (button) {
             button.disabled = false;
@@ -377,29 +364,6 @@ export default function ReferenceInteractions({ route }: { route: string }) {
           el.closest('.field')?.classList.remove('bad');
         });
       });
-    });
-
-    sdCopy?.addEventListener('click', async () => {
-      const text = sdText?.textContent ?? '';
-      const button = sdCopy as HTMLButtonElement;
-      const done = () => {
-        button.textContent = '已复制 ✓';
-        window.setTimeout(() => { button.textContent = '复制文案'; }, 1800);
-      };
-      try {
-        await navigator.clipboard.writeText(text);
-        done();
-      } catch {
-        const area = document.createElement('textarea');
-        area.value = text;
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand('copy');
-        area.remove();
-        done();
-      }
     });
 
     /* ---------- 入驻意向表：校验 + 提交后台 ---------- */

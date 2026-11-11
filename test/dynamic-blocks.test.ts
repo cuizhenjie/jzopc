@@ -447,7 +447,9 @@ describe('/market 社区供需榜 · 已下线守卫', () => {
   });
 
   test('供需榜下线不影响发布表单本身（表单仍在页面上）', () => {
-    for (const id of ['sdNeed', 'sdGive', 'sdText', 'sdCopy', 'sdOut']) {
+    // sdText/sdCopy 已随「卡片已生成」结果卡一起下线（2026-11-11 只提示成功/失败），
+    // sdOut 保留为 okbox 提交状态框。
+    for (const id of ['sdNeed', 'sdGive', 'sdOut']) {
       assert.ok(marketHtml.includes(`id="${id}"`), `#${id} 必须保留`);
     }
   });

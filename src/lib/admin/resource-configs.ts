@@ -1,4 +1,5 @@
-import type { HomeBannerInput } from './resources';
+import { z } from 'zod';
+import { homeBannerInputSchema, type HomeBannerInput } from './resources';
 
 /**
  * 资源模块的字段配置与「schema 解析结果 ↔ 表行」映射。
@@ -15,3 +16,11 @@ export const homeBannerToRow = (input: HomeBannerInput): Record<string, unknown>
   sort_order: input.sort_order,
   published: input.published,
 });
+
+// 排序操作仅更新 sort_order，避免用旧快照覆盖图片、文案或发布状态。
+export const homeBannerPatchSchema = z.union([
+  z.object({ sort_order: z.number().int().min(0).max(9999) }).strict(),
+  homeBannerInputSchema.strict(),
+]);
+export const homeBannerPatchToRow = (input: z.infer<typeof homeBannerPatchSchema>): Record<string, unknown> =>
+  'image_url' in input ? homeBannerToRow(input) : { sort_order: input.sort_order };

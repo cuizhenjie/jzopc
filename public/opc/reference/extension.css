@@ -47,15 +47,12 @@
 .opc-site .ac-fl h3{margin-top:12px;font-size:16px;font-weight:800;color:var(--ink)}
 .opc-site .ac-fl p{margin-top:6px;font-size:13px;color:var(--gray);line-height:1.7}
 
-/* ---------- 流量赋能：增长率墙 ---------- */
-.opc-site .gw-band{
-  margin-top:34px;border-radius:var(--r-lg);padding:34px 30px;color:#fff;
-  background:linear-gradient(135deg,#0D2B6E 0%,#0B2A6B 55%,#2F5C8F 100%);
-  position:relative;overflow:hidden;
-}
-.opc-site .gw-band::after{
-  content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;
-  background:radial-gradient(circle,rgba(63,224,248,.28),transparent 70%);
+/* ---------- 流量赋能：高校授课大图 ----------
+   原是「增长率墙」的深蓝渐变底块（padding + background + ::after 光晕）；
+   参考站改版后 .gw-band 只承载一张通栏图片 —— 不加描边、不加底色，按 16:9 裁切。 */
+.opc-site .gw-band{margin-top:34px}
+.opc-site .gw-band img{
+  display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 42%;
 }
 /* 图注：原来用 --mint（#3FE0F8）压浅色 section 底，只有 1.46:1，等于看不见。
    改用 --gray（#5B6B82），白底 5.14:1。 */
@@ -238,8 +235,6 @@
 
 /* ---------- 表单状态与键盘可达性 ---------- */
 .opc-site .form + .okbox{margin-top:16px}
-.opc-site .sdout.is-error{border-color:#E0807C;background:var(--navy)}
-.opc-site .sdout.is-error .sdout__hd span{color:#E0807C}
 .opc-site button:disabled{opacity:.62;cursor:wait;transform:none!important;box-shadow:none}
 .opc-site a:focus-visible,
 .opc-site button:focus-visible,
