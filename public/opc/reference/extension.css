@@ -49,10 +49,28 @@
 
 /* ---------- 流量赋能：高校授课大图 ----------
    原是「增长率墙」的深蓝渐变底块（padding + background + ::after 光晕）；
-   参考站改版后 .gw-band 只承载一张通栏图片 —— 不加描边、不加底色，按 16:9 裁切。 */
+   参考站改版后 .gw-band 只承载一张通栏图片 —— 不加描边、不加底色，按 16:9 裁切。
+   ⚠️ 2026-11-11 用户改口径：按 **1152 × 320** 展示（原来 16:9 是 1152×648，
+   在「从实训学员，到项目合伙人」下方占得太重）。1152 = --max 1200 − 左右各 24px
+   padding，正好是 .wrap 的内容宽，所以桌面端刚好满宽不裁边。
+   窄屏按比例会扁成一条（375 屏只有 91px 高，看不清人），故单列断点给 180px 下限。
+   圆角用 var(--r)（18px），与上方三张 .card 和站内图片卡 .pcard 同一个值。 */
 .opc-site .gw-band{margin-top:34px}
 .opc-site .gw-band img{
-  display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 42%;
+  display:block;
+  width:100%;
+  max-width:1152px;
+  height:320px;
+  margin:0 auto;
+  border-radius:var(--r);
+  object-fit:cover;
+  object-position:50% 42%;
+}
+@media (max-width:820px){
+  .opc-site .gw-band img{height:200px}
+}
+@media (max-width:560px){
+  .opc-site .gw-band img{height:160px}
 }
 /* 图注：原来用 --mint（#3FE0F8）压浅色 section 底，只有 1.46:1，等于看不见。
    改用 --gray（#5B6B82），白底 5.14:1。 */
@@ -348,6 +366,20 @@
   .opc-site .hero__nav--next{right:10px}
   .opc-site .hero__steps{bottom:16px;max-width:calc(100% - 128px)}
 }
+
+/* ---------- 首页 hero 统计数字墙（单位下沉到第二行，2026-11-11）----------
+   main.css 的 .hstat b i 只认数字行里的符号（+），单位被同一条规则带成
+   0.62em 的薄荷色小字，挤在数字后面看不清口径。现在口径改成：
+     第一行：3000+ / 5+ / 8+ / 4+
+     第二行：m² 首期空间 / 月 工位免租期 / 赋能体系 / 类 订单来源
+   单位由 .hstat__u 承载，放在标签行、标签之前，比标签更淡一档做视觉分层。 */
+.opc-site .hstat > span .hstat__u{
+  font-style:normal;
+  color:rgba(147,168,192,.85);
+  margin-right:1px;
+}
+/* 标签行整体收紧一点，避免单位下沉后两行之间显得松散 */
+.opc-site .hstat > span{margin-top:7px}
 
 /* ---------- 动效评审优化（2026-11-10，motion-taste-checklist 评审落地）----------
    全部追加在文件末尾：同特异性下后写者胜，不改动上面既有规则块，

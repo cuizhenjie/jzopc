@@ -224,15 +224,25 @@ function hostOf(value: string): string {
 
 /* ── 首页 hero 统计数字墙 ───────────────────────────────────────────────── */
 
+/**
+ * 单条统计项的 HTML。
+ *
+ * 口径（2026-11-11 用户定）：**第一行只放数字与「+」号，单位挪到第二行标签前面**。
+ *   3000+          /  m² 首期空间
+ *   5+             /  月 工位免租期
+ *   8+             /  赋能体系
+ *   4+             /  类 订单来源
+ * suffix 同时承载符号与单位（「+ m²」/「+」/「+ 类」），这里按前缀符号切开：
+ *   - 开头的「+」留在数字行并单独着色（参考站 .hstat b i 的样式约定）；
+ *   - 剩下的单位挪进标签行，标签为空时也能单独成行。
+ */
 function statItemHtml(row: StatRow): string {
   const suffix = (row.suffix ?? '').trim();
-  // '+' 之类符号型前缀单独着色（参考站 .hstat b i 的样式约定），单位留在数字后
   const symbol = suffix.match(/^[+]+/)?.[0] ?? '';
-  const unit = suffix.slice(symbol.length);
-  const valueHtml = symbol
-    ? `${escapeText(String(row.value))}<i>${escapeText(symbol)}</i>${unit ? escapeText(unit) : ''}`
-    : `${escapeText(String(row.value))}${unit ? escapeText(unit) : ''}`;
-  return `<div class="hstat"><b>${valueHtml}</b><span>${escapeText(row.label)}</span></div>`;
+  const unit = suffix.slice(symbol.length).trim();
+  const valueHtml = `${escapeText(String(row.value))}${symbol ? `<i>${escapeText(symbol)}</i>` : ''}`;
+  const labelHtml = `${unit ? `<i class="hstat__u">${escapeText(unit)}</i> ` : ''}${escapeText(row.label)}`;
+  return `<div class="hstat"><b>${valueHtml}</b><span>${labelHtml}</span></div>`;
 }
 
 export function applyHomeStats(html: string, rows: readonly StatRow[]): string {

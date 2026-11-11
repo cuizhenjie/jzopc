@@ -161,13 +161,36 @@ describe('首页统计数字墙 · applyHomeStats', () => {
     assert.ok(out.includes('hero__stats'), '容器类名必须在');
     assert.ok(out.includes('data-opc-block="home-stats"'), '容器标记必须在');
     assert.ok(out.includes('<div class="hstat"><b>233<i>+</i></b><span>入驻智能体</span></div>'));
-    assert.ok(out.includes('<div class="hstat"><b>88家</b><span>合作企业</span></div>'));
+    assert.ok(out.includes('<div class="hstat"><b>88</b><span><i class="hstat__u">家</i> 合作企业</span></div>'));
     assert.equal((out.match(/class="hstat"/g) ?? []).length, 2, '卡数应等于 DB 行数');
   });
 
-  test('后缀里的符号单独着色，单位留在数字后', () => {
+  test('后缀里的符号单独着色，单位下沉到标签行（2026-11-11 口径）', () => {
     const out = applyHomeStats(homeHtml, [{ value: 10, suffix: '++', label: '机构' }]);
     assert.ok(out.includes('<b>10<i>++</i></b>'), out.slice(out.indexOf('hstat'), out.indexOf('hstat') + 120));
+  });
+
+  test('四组正式口径：数字行只有数字+号，单位在第二行标签前', () => {
+    const rows: StatRow[] = [
+      { value: 3000, suffix: '+ m²', label: '首期空间' },
+      { value: 5, suffix: '+ 月', label: '工位免租期' },
+      { value: 8, suffix: '+', label: '赋能体系' },
+      { value: 4, suffix: '+ 类', label: '订单来源' },
+    ];
+    const out = applyHomeStats(homeHtml, rows);
+    const items = out.match(/<div class="hstat">.*?<\/div>/g) ?? [];
+    assert.equal(items.length, 4);
+    assert.deepEqual(
+      items.map((html) => html.replace('<div class="hstat">', '').replace('</div>', '')),
+      [
+        '<b>3000<i>+</i></b><span><i class="hstat__u">m²</i> 首期空间</span>',
+        '<b>5<i>+</i></b><span><i class="hstat__u">月</i> 工位免租期</span>',
+        '<b>8<i>+</i></b><span>赋能体系</span>',
+        '<b>4<i>+</i></b><span><i class="hstat__u">类</i> 订单来源</span>',
+      ],
+    );
+    // 单位不得残留在数字行
+    assert.ok(!/<b>[^<]*\s(?:m²|月|类)/.test(out), '单位必须从数字行挪走');
   });
 
   test('标签文本转义（XSS 不落 DOM）', () => {

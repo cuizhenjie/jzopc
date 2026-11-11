@@ -8,6 +8,11 @@
  *   精品课程     → 8+ 赋能体系
  *   生态伙伴企业 → 4+ 类 订单来源
  * key 是纯标识符（无前台消费方按 key 取数），沿用不动，只改 value/suffix/label。
+ *
+ * ⚠️ suffix 里同时装了符号与单位（'+ m²' / '+' / '+ 类'），
+ * 分行由渲染层负责（blocks-runtime.statItemHtml，2026-11-11 定）：
+ *   第一行只放数字与 '+'，单位下沉到第二行标签前面。
+ *   改这里的值时按「数字 + 符号 + 单位」三段来写，别把单位单独放进 label。
  */
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
