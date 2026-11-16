@@ -27,8 +27,8 @@ export const site = {
     phone: '400-006-5858',
     email: 'developer@jimei.com.cn',
   },
-  /** ICP 备案号（页脚展示；业务方 2026-11-10 提供） */
-  icp: '京ICP备2023030613号',
+  /** ICP 备案号（页脚展示；业务方 2026-11-10 提供，2026-11-13 更新为 -16 分号） */
+  icp: '京ICP备2023030613号-16',
 } as const;
 
 /** 品牌色（logo.svg 实测），供 canvas/shader 与内联样式使用 */

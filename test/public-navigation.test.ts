@@ -257,7 +257,7 @@ describe('公开外壳边界', () => {
     const footer = read('src/components/layout/Footer.tsx');
     const config = read('src/lib/site/config.ts');
     // 备案号必须来自 site.icp（单一事实源），不允许在组件里硬编码
-    assert.ok(config.includes('京ICP备2023030613号'), 'site.icp 应为业务方提供的备案号');
+    assert.ok(config.includes('京ICP备2023030613号-16'), 'site.icp 应为业务方提供的备案号（含 -16 分号）');
     assert.ok(footer.includes('{site.icp}'), 'Footer 必须渲染 site.icp');
     assert.ok(!/京ICP备\s*X/i.test(footer), 'Footer 不得残留占位备案号');
     assert.ok(!/京ICP备\s*X/i.test(config), '配置里不得残留占位备案号');

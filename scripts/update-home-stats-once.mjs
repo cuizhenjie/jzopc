@@ -6,10 +6,10 @@
  *   入驻智能体   → 3000+ m² 首期空间
  *   活跃创业者   → 5+ 月 工位免租期
  *   精品课程     → 8+ 赋能体系
- *   生态伙伴企业 → 4+ 类 订单来源
+ *   集团产业积累 → 40+ 年 集团产业积累
  * key 是纯标识符（无前台消费方按 key 取数），沿用不动，只改 value/suffix/label。
  *
- * ⚠️ suffix 里同时装了符号与单位（'+ m²' / '+' / '+ 类'），
+ * ⚠️ suffix 里同时装了符号与单位（'+ m²' / '+' / '+ 年'），
  * 分行由渲染层负责（blocks-runtime.statItemHtml，2026-11-11 定）：
  *   第一行只放数字与 '+'，单位下沉到第二行标签前面。
  *   改这里的值时按「数字 + 符号 + 单位」三段来写，别把单位单独放进 label。
@@ -37,7 +37,7 @@ const NEW_STATS = [
   { key: 'agents', value: 3000, suffix: '+ m²', label: '首期空间', sort_order: 1 },
   { key: 'creators', value: 5, suffix: '+ 月', label: '工位免租期', sort_order: 2 },
   { key: 'courses', value: 8, suffix: '+', label: '赋能体系', sort_order: 3 },
-  { key: 'partners', value: 4, suffix: '+ 类', label: '订单来源', sort_order: 4 },
+  { key: 'partners', value: 40, suffix: '+ 年', label: '集团产业积累', sort_order: 4 },
 ];
 
 const { data: before, error: selectErr } = await sb
