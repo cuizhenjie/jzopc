@@ -2,16 +2,20 @@
  * `src/lib/site/config.ts` 的结构性约束校验。
  *
  * 硬约束：
- * 1. 八大赋能的 slug 唯一，且与 `src/lib/data/empower.ts` 的 `empowerDetails` 集合完全一致；
+ * 1. 六大赋能的 slug 唯一，且与 `src/lib/data/empower.ts` 的 `empowerDetails` 集合完全一致；
  * 2. 每个赋能都有非空的 title / tagline / href；
  * 3. 导航与页脚里的 href 指向的路由确实存在于 `src/app/`；
  * 4. 智能体分类 slug 唯一、名称非空，且是合法 slug。
  *
+ * ── 2026-11-19 八大→六大赋能 ───────────────────────────────────────────
+ *   - 参考站 /empower 收敛为六模块：供需市场+流量赋能 → **供需订单**（market）、
+ *     企服超市+资本政策 → **企服资本**（capital）；enterprise/traffic 详情页
+ *     由 next.config.ts 308 收敛，DB 侧迁移 0011 同步下架。
+ *
  * ── 2026-11-10 全站复刻后的口径变化 ─────────────────────────────────────
  *   - 导航主项由 8 项改为 **9 项**（与参考站菜单逐项一致）：
- *     首页 / 关于集智(4 个下拉锚点) / 大健康+AI / 八大赋能 / 供需发布 /
+ *     首页 / 关于集智(4 个下拉锚点) / 大健康+AI / 六大赋能 / 供需发布 /
  *     流量赋能 / 集智商学院 / 社区动态 / 申请入驻(CTA)。
- *   - 八大赋能第 06 项标题由「供需市场」改为「**订单市场**」（与参考站一致）。
  *
  * 删除的旧断言（逐条说明）：
  *   - 「导航主项数量为 8」→ 参考站菜单是 9 项（见上）；
@@ -92,7 +96,7 @@ describe('路由清单扫描', () => {
     assert.ok(pageRoutes.includes('/'), `应包含首页路由，实际：${pageRoutes.join(', ')}`);
   });
 
-  test('八大赋能的子页面由动态路由提供', () => {
+  test('六大赋能的子页面由动态路由提供', () => {
     assert.ok(
       pageRoutes.includes('/empower/[slug]'),
       `应存在 /empower/[slug]，实际：${pageRoutes.join(', ')}`,
@@ -106,10 +110,10 @@ describe('路由清单扫描', () => {
   });
 });
 
-describe('八大赋能 · slug 约束', () => {
-  test('恰好 8 条赋能', () => {
-    assert.equal(empowerModules.length, 8);
-    assert.equal(empowerDetails.length, 8);
+describe('六大赋能 · slug 约束', () => {
+  test('恰好 6 条赋能', () => {
+    assert.equal(empowerModules.length, 6);
+    assert.equal(empowerDetails.length, 6);
   });
 
   test('config.ts 里的 slug 唯一', () => {
@@ -128,13 +132,13 @@ describe('八大赋能 · slug 约束', () => {
     assert.deepEqual(moduleSlugs, detailSlugs);
   });
 
-  test('编号 01–08 连续且不重复', () => {
+  test('编号 01–06 连续且不重复', () => {
     const indexes = empowerModules.map((m) => m.index);
-    assert.deepEqual(indexes, ['01', '02', '03', '04', '05', '06', '07', '08']);
+    assert.deepEqual(indexes, ['01', '02', '03', '04', '05', '06']);
   });
 });
 
-describe('八大赋能 · 字段完整性', () => {
+describe('六大赋能 · 字段完整性', () => {
   for (const m of empowerModules) {
     test(`${m.slug} 的 title / tagline / href 非空`, () => {
       assert.equal(typeof m.title, 'string');
@@ -167,13 +171,17 @@ describe('八大赋能 · 字段完整性', () => {
     }
   });
 
-  test('第 06 项是「订单市场」（与参考站一致）', () => {
+  test('六模块标题与参考站快照逐字一致（两边不能漂移）', () => {
     const market = empowerModules.find((m) => m.slug === 'market');
-    assert.equal(market?.index, '06');
-    assert.equal(market?.title, '订单市场');
-    // 参考站的八大赋能页也这么写 —— 两边不能漂移
+    assert.equal(market?.index, '04');
+    assert.equal(market?.title, '供需订单');
+    const capital = empowerModules.find((m) => m.slug === 'capital');
+    assert.equal(capital?.index, '06');
+    assert.equal(capital?.title, '企服资本');
     const empowerPage = JSON.parse(read('src/lib/opc/generated/pages.json'))['/empower'].html as string;
-    assert.ok(empowerPage.includes('订单市场'), '参考站快照里没有「订单市场」');
+    for (const m of empowerModules) {
+      assert.ok(empowerPage.includes(m.title), `参考站快照里没有「${m.title}」`);
+    }
   });
 });
 
@@ -197,7 +205,7 @@ describe('导航与页脚 · 路由存在性', () => {
     }
   });
 
-  test('八大赋能的 8 个 href 都能命中 /empower/[slug]', () => {
+  test('六大赋能的 6 个 href 都能命中 /empower/[slug]', () => {
     for (const m of empowerModules) {
       const matched = pageRoutes.some((r) => routeMatches(r, m.href));
       assert.ok(matched, `赋能 ${m.slug} 的 href ${m.href} 命中不到实际路由`);
@@ -209,7 +217,7 @@ describe('导航与页脚 · 路由存在性', () => {
   });
 
   test('导航主项数量与参考站菜单一致（9 项）', () => {
-    // 参考站菜单逐项：首页 / 关于集智 / 大健康+AI / 八大赋能 / 供需发布 /
+    // 参考站菜单逐项：首页 / 关于集智 / 大健康+AI / 六大赋能 / 供需发布 /
     //                流量赋能 / 集智商学院 / 社区动态 / 申请入驻(CTA)
     assert.equal(nav.length, 9, `导航主项应为 9 项，实际 ${nav.length}`);
   });

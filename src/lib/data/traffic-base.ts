@@ -6,7 +6,7 @@
  * 与同一板块里其它案例的「万+」单位一致。
  *
  * /traffic 之前整页跳转到独立站 th.jimei.cn（2026-10-23），现改回站内页面；
- * 八大赋能里的「流量赋能」（/empower/traffic）是另一张赋能概览页，不在本文件口径内。
+ * 六大赋能的「供需订单」（/empower/market）吸收了原「流量赋能」概览，不在本文件口径内。
  */
 
 export type TrafficPillar = { label: string; text: string };

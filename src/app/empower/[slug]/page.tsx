@@ -30,7 +30,7 @@ export async function generateMetadata({
 }
 
 /**
- * 八大赋能详情页（原生路由，DB 驱动）。
+ * 六大赋能详情页（原生路由，DB 驱动）。
  *
  * 2026-11-10 全站复刻后，版式对齐参考站的类名体系
  * （.pagehead / .sec / .shead / .card / .grid / .cta），样式由
@@ -38,7 +38,7 @@ export async function generateMetadata({
  */
 export default async function EmpowerPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  // DB 优先（管理后台八大赋能），库内无/未发布 → 回落内置内容；都没有 → 404
+  // DB 优先（管理后台六大赋能），库内无/未发布 → 回落内置内容；都没有 → 404
   const m = (await getEmpowerDetailLive(slug)) ?? getEmpowerDetail(slug);
   if (!m) notFound();
 
@@ -48,7 +48,7 @@ export default async function EmpowerPage({ params }: { params: Promise<{ slug: 
     <>
       <section className="pagehead">
         <div className="wrap">
-          <span className="eyebrow">八大赋能 · {m.index}</span>
+          <span className="eyebrow">六大赋能 · {m.index}</span>
           <h1>{m.title}</h1>
           <p className="lead">{m.heroDesc}</p>
           <p className="lead" style={{ marginTop: 12 }}>{m.tagline}</p>
@@ -142,11 +142,11 @@ export default async function EmpowerPage({ params }: { params: Promise<{ slug: 
         <div className="wrap cta__in">
           <div>
             <h2>缺的那一环，直接补齐</h2>
-            <p>加入集智 AI OPC 社区，获取办公空间、全套 AI 智能体能力与八大创业赋能资源，链接 AI 产业伙伴，加速项目落地。</p>
+            <p>加入集智 AI OPC 社区，获取办公空间、全套 AI 智能体能力与六大创业赋能资源，链接 AI 产业伙伴，加速项目落地。</p>
           </div>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
             <Link className="btn btn--mint" href="/apply">申请入驻</Link>
-            <Link className="btn btn--ghost" href="/empower">看八大赋能总览</Link>
+            <Link className="btn btn--ghost" href="/empower">看六大赋能总览</Link>
           </div>
         </div>
       </section>

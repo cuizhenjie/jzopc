@@ -1,23 +1,21 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import clsx from 'clsx';
-import { FLAT_NAV, findNavByPath, type AdminChromeSession } from './admin-nav';
+import { FLAT_NAV, findNavByPath } from './admin-nav';
 import { AdminIcon } from './AdminIcons';
 
 /**
  * 后台顶栏（粘性，高度 var(--admin-topbar-h)=56px）：
- * 移动端汉堡开抽屉 + 面包屑（分组 / 模块）｜快速跳转（⌘K）+ 查看站点 + 用户。
+ * 移动端汉堡开抽屉 + 面包屑（分组 / 模块）｜快速跳转（⌘K）。
+ * 用户信息 / 查看站点 / 退出入口只在左侧栏底部，顶栏不再重复。
  * 面包屑归属由 findNavByPath 统一计算，与侧栏高亮同源。
  */
 export default function AdminTopbar({
-  session,
   drawerOpen,
   onOpenDrawer,
 }: {
-  session: AdminChromeSession | null;
   drawerOpen: boolean;
   onOpenDrawer: () => void;
 }) {
@@ -55,24 +53,6 @@ export default function AdminTopbar({
 
       <div className="flex shrink-0 items-center gap-2.5">
         <QuickJump />
-        <Link
-          href="/"
-          target="_blank"
-          className="hidden items-center gap-1.5 rounded-lg border border-[var(--color-line)] px-2.5 py-1.5 text-[12px] text-[var(--color-ink-2)] transition-colors hover:border-[var(--color-brand-blue-deep)]/40 hover:text-[var(--color-brand-blue-deep)] md:inline-flex"
-        >
-          查看站点
-          <AdminIcon name="externalLink" className="h-3.5 w-3.5" />
-        </Link>
-        {session && (
-          <span className="hidden items-center gap-2 lg:flex">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--color-brand-navy)]/10 text-[11px] font-semibold text-[var(--color-brand-navy)]">
-              {session.displayName.slice(0, 1)}
-            </span>
-            <span className="max-w-[140px] truncate text-[12px] font-medium text-[var(--color-ink-2)]">
-              {session.displayName}
-            </span>
-          </span>
-        )}
       </div>
     </header>
   );
@@ -137,6 +117,8 @@ function QuickJump() {
         // 用 text 而非 search 类型：仓库契约禁止站内出现 search 类型输入框
         // （test/market-search.test.ts）；这里是模块跳转 combobox，不是站内搜索
         type="text"
+        autoComplete="off"
+        name="admin-quickjump"
         value={query}
         placeholder="快速跳转模块… ⌘K"
         aria-label="快速跳转"

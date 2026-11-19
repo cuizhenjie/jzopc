@@ -5,15 +5,15 @@
   "routeCount": 10,
   "images": 27,
   "checksums": {
-    "/": "3aa4c51786d6a047",
-    "/about": "4b6f17f126b1f5b3",
+    "/": "67098abc92007c00",
+    "/about": "54d0c3e8f3d2c5ca",
     "/health": "e0b37d34e081bac2",
-    "/empower": "68a27b97dc14d7a0",
+    "/empower": "165e639f9c88ef39",
     "/market": "815fa86706866669",
     "/growth": "773df848a3a1bd50",
     "/academy": "763133f97405438f",
     "/news": "288430aadf9ee92a",
-    "/apply": "ec1f1e145f79ab22",
+    "/apply": "e06353f95f2bcb97",
     "/agent": "7c2fe9e4564753bf"
   }
 }

@@ -125,12 +125,17 @@ test('listReplicaPaths 与 pages.json 的键完全一致', () => {
   assert.deepEqual(listReplicaPaths(), Object.keys(pagesSource).sort());
 });
 
-test('每页的图片都指向站内参考站素材目录，且文件真实存在', () => {
+test('每页的图片都指向站内素材目录，且文件真实存在', () => {
   let images = 0;
   for (const [path, page] of Object.entries(pagesSource)) {
     for (const match of page.html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"/g)) {
       const src = match[1];
-      assert.ok(src.startsWith('/opc/reference/img/'), `${path} 的图片不在站内素材目录：${src}`);
+      // /opc/reference/img/：参考站快照素材；/images/：站内静态资源
+      // （如 2026-11-19 入驻页/页脚的企业微信客服二维码）
+      assert.ok(
+        src.startsWith('/opc/reference/img/') || src.startsWith('/images/'),
+        `${path} 的图片不在站内素材目录：${src}`,
+      );
       assert.ok(!src.startsWith('//'), `${path} 的图片不得是协议相对路径：${src}`);
       assert.ok(existsSync(`public${src}`), `${path} 的图片缺失：${src}`);
       images += 1;
@@ -261,14 +266,15 @@ test('站点名口径唯一：REPLICA_SITE_NAME 贯穿标题与详情标题', ()
 test('参考站关键区块的内容在烘焙产物里完整保留', () => {
   const home = pagesSource['/'].html;
   assert.match(home, /集智 · 大健康\+<em>AI<\/em> OPC 社区/);
-  assert.match(home, /集智OPC社区 {2}\| 健康管理 · AI赋能 · <span class="nowrap">社区连接<\/span>/);
+  // 2026-11-19 新版参考站：定位语从页脚文本条改为 hero__pos + 分隔符版式
+  assert.match(home, /集智 OPC 社区<span class="hero__sep"><\/span>健康管理 · AI 赋能 · 社区连接/);
   const heroEnd = home.indexOf('</section>');
   const hero = home.slice(0, heroEnd);
   // hero__meta 一行文案已删：首屏只留 slogan、定位语与统计数字墙（site_stats 动态注入）
   assert.doesNotMatch(hero, /hero__meta|首期空间　·|工位免租期　·/);
   assert.doesNotMatch(hero, /首期 3000\+ ㎡ 共享空间|“八大赋能”助力|大健康垂类AI OPC社区/);
-  assert.match(home, /八大赋能/);
-  assert.match(home, /订单市场/);
+  assert.match(home, /六大赋能/);
+  assert.match(home, /供需订单/);
   assert.match(home, /大健康/);
   const growth = pagesSource['/growth'].html;
   for (const brand of ['八马茶业', '康师傅', '立白', '卫龙']) {
@@ -279,8 +285,8 @@ test('参考站关键区块的内容在烘焙产物里完整保留', () => {
     assert.ok(academy.includes(name), `集智商学院缺少课程方向：${name}`);
   }
   const empower = pagesSource['/empower'].html;
-  for (const module of ['空间', '智能体', '算力', '学院', '企业', '订单', '流量', '资本']) {
-    assert.ok(empower.includes(module), `八大赋能缺少模块：${module}`);
+  for (const module of ['集智空间', '智能体', '算力超市', '供需订单', '集智商学院', '企服资本']) {
+    assert.ok(empower.includes(module), `六大赋能缺少模块：${module}`);
   }
 });
 

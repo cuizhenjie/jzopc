@@ -3,14 +3,14 @@
  *
  * ── 2026-11-10 全站复刻后 ───────────────────────────────────────────────
  *   导航与参考站菜单逐项一致，共 9 项：
- *     首页 / 关于集智(4 个下拉锚点) / 大健康+AI / 八大赋能 / 供需发布 /
+ *     首页 / 关于集智(4 个下拉锚点) / 大健康+AI / 六大赋能 / 供需发布 /
  *     流量赋能 / 集智商学院 / 社区动态 / 申请入驻(CTA)
  *
  * 删除的旧断言（逐条说明）：
  *   - 「导航主项 8 项、关于集智没有下拉」→ 参考站的「关于集智」带 4 个下拉锚点，
  *     主项因此变成 9 项；
  *   - 「八大赋能下拉 8 项 / 社区动态下拉 newslist+activitylist」
- *     → 参考站的菜单是**单层**（八大赋能与社区动态都不带下拉）；
+ *     → 参考站的菜单是**单层**（六大赋能与社区动态都不带下拉）；
  *   - 「导航/页脚指向 /center、/newslist 等旧路由」→ 旧路由已 308 下线；
  *   - 「/opclogin、/opcregister 等账号页吃独立外壳」→ 账号页已随旧站下线，
  *     现在只有 /admin 与 /ops 两块独立外壳。
@@ -77,7 +77,7 @@ describe('公开导航契约（与参考站菜单逐项一致）', () => {
 
   test('9 项的顺序与参考站菜单一致', () => {
     assert.deepEqual(publicNavigation.map((item) => item.label), [
-      '首页', '关于集智', '大健康+AI', '八大赋能', '供需发布', '流量赋能', '集智商学院', '社区动态', '申请入驻',
+      '首页', '关于集智', '大健康+AI', '六大赋能', '供需发布', '流量赋能', '集智商学院', '社区动态', '申请入驻',
     ]);
     assert.deepEqual(publicNavigation.map((item) => item.href), [
       '/', '/about', '/health', '/empower', '/market', '/growth', '/academy', '/news', '/apply',
@@ -126,9 +126,9 @@ describe('公开导航契约（与参考站菜单逐项一致）', () => {
     }
   });
 
-  test('八大赋能主项指向总览页，详情页是原生路由', () => {
-    assert.equal(publicNavigation.find((item) => item.label === '八大赋能')?.href, '/empower');
-    assert.ok(pageRoutes.includes('/empower/[slug]'), '八大赋能详情页应由动态路由提供');
+  test('六大赋能主项指向总览页，详情页是原生路由', () => {
+    assert.equal(publicNavigation.find((item) => item.label === '六大赋能')?.href, '/empower');
+    assert.ok(pageRoutes.includes('/empower/[slug]'), '六大赋能详情页应由动态路由提供');
     for (const module of empowerModules) {
       assert.ok(pageRoutes.some((route) => routeMatches(route, module.href)), module.href);
     }

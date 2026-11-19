@@ -7,7 +7,7 @@ import { agentCategories } from '@/lib/site/config';
  * 2026-11 后台瘦身批次后，仍在维护的模块只剩首页 Banner；
  * 2026-11-10 供需数据改为直读 /market 表单提交的线索（不经本文件），
  * market_items 的 schema / 行类型随 CRUD 一并下线。
- * 智能体 / 课程 / 合作伙伴 / 统计 / 八大赋能 / 媒体库类型暂未删除，
+ * 智能体 / 课程 / 合作伙伴 / 统计 / 六大赋能 / 媒体库类型暂未删除，
  * 仅作为历史契约锚点存在（db-schema-contract 测试锚定 AdminAgentRow 等）。
  *
  * 设计：全部走「服务端 zod 校验 + service_role 直写 + RLS 零策略」的既有模式
@@ -206,7 +206,7 @@ export type AdminHomeBannerRow = {
   published: boolean;
 };
 
-/* ── 八大赋能（slug 主键）──────────────────────────────────────────────── */
+/* ── 六大赋能（slug 主键）──────────────────────────────────────────────── */
 
 export const empowerInputSchema = z.object({
   slug: z.string().trim().toLowerCase().regex(slugRe, 'slug 只能用小写字母、数字和中划线'),

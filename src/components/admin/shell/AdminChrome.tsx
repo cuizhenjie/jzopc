@@ -119,7 +119,7 @@ export default function AdminChrome({
         style={{ background: 'linear-gradient(160deg, #f6f9fc 0%, #eef4fa 60%, #ffffff 100%)' }}
       >
         <ShaderBackdrop variant="shell" className="z-0" />
-        <AdminTopbar session={session} drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} />
+        <AdminTopbar drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} />
         {/* 功能区：独立滚动。不能再包 <main>（SiteChrome 已渲染全文档唯一 main） */}
         <section aria-label="功能区" className="relative z-10 flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1440px] px-5 py-6 sm:px-8 lg:py-8">{children}</div>

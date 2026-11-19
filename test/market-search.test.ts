@@ -214,12 +214,15 @@ describe('旧路由 308 收敛表（2026-11-10 参考站口径）', () => {
   });
 
   test('导航正主不在收敛表里：/empower、/apply、/growth、/academy 仍为正式路由', () => {
+    // 2026-11-19 八大→六大：/empower/traffic、/empower/enterprise 两个被合并的
+    // 详情页 308 收敛属合法条目；这里只拦总览 /empower 与通配段 /empower/:slug
+    // （它们一旦被收敛，全部赋能页都会跳走）。
     for (const source of [
-      "source: '/empower",
-      "source: '/apply",
-      "source: '/growth",
+      "source: '/empower',",
+      "source: '/apply'",
+      "source: '/growth'",
       "source: '/academy'",
-      "source: '/empower/:slug",
+      "source: '/empower/:slug'",
     ]) {
       assert.ok(!config.includes(source), `${source} 不应出现在下线收敛表`);
     }

@@ -1,7 +1,7 @@
 /** 公开导航与外壳模式。参考站菜单的唯一事实源（2026-11-10 全站复刻对齐）。
  *
  * 菜单与参考站 https://jizhi-ai-opc.app.workbuddy.host/ 逐项一致：
- *   首页 / 关于集智(4 项下拉) / 大健康+AI / 八大赋能 / 供需发布 / 流量赋能 /
+ *   首页 / 关于集智(4 项下拉) / 大健康+AI / 六大赋能 / 供需发布 / 流量赋能 /
  *   集智商学院 / 社区动态 / 申请入驻(CTA)
  *
  * 旧路由（/newslist、/center、/traffic、/work…）由 next.config.ts 的 redirects()
@@ -21,7 +21,7 @@ export const publicNavigation: NavItem[] = [
     ],
   },
   { label: '大健康+AI', href: '/health' },
-  { label: '八大赋能', href: '/empower' },
+  { label: '六大赋能', href: '/empower' },
   { label: '供需发布', href: '/market' },
   { label: '流量赋能', href: '/growth' },
   { label: '集智商学院', href: '/academy' },

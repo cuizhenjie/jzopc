@@ -213,6 +213,7 @@ export default function AccountsManager({
               显示名
               <Input
                 required
+                autoComplete="off"
                 value={form.display_name}
                 onChange={(e) => setForm((f) => ({ ...f, display_name: e.target.value }))}
                 placeholder="运营同学"
@@ -224,6 +225,7 @@ export default function AccountsManager({
               <Input
                 required
                 type="password"
+                autoComplete="new-password"
                 value={form.password}
                 onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="至少 8 位"
@@ -259,6 +261,9 @@ export default function AccountsManager({
               </DialogHeader>
               <Input
                 autoFocus
+                type={prompt.type === 'password' ? 'password' : 'text'}
+                // 重置密码必须掩码显示，且阻断浏览器把本站已存密码自动填进这个明文框
+                autoComplete={prompt.type === 'password' ? 'new-password' : 'off'}
                 value={prompt.value}
                 placeholder={prompt.type === 'password' ? '至少 8 位' : '显示名'}
                 onChange={(e) => setPrompt((p) => (p ? { ...p, value: e.target.value } : p))}

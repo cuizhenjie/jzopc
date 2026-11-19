@@ -71,6 +71,10 @@ const nextConfig: NextConfig = {
       { source: '/academy/courses/:slug', destination: '/academy', permanent: true },
       { source: '/market/:slug', destination: '/market', permanent: true },
       { source: '/news/opc-:id(\\d+)', destination: '/newsdetail?id=:id', permanent: true },
+      // 八大→六大赋能收敛（2026-11-19 对齐参考站）：流量赋能并入供需订单、
+      // 企服超市并入企服资本，旧详情页 308 到合并后的模块。
+      { source: '/empower/traffic', destination: '/empower/market', permanent: true },
+      { source: '/empower/enterprise', destination: '/empower/capital', permanent: true },
       // ⚠️ 必须用 `:slug+`（一段及以上）而不是 `:slug*`（可为空）——
       // 否则 `/news` 会被本条规则匹配到并 308 到自身，形成重定向环。
       { source: '/news/:slug+', destination: '/news', permanent: true },

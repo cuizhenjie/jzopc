@@ -1,7 +1,7 @@
 /** 公开站路由表。
  *
  * 2026-11-10 全站复刻对齐参考站后，公开路由就是参考站的 10 个页面
- * （+ DB 驱动的 /newsdetail）。八大赋能的 8 个详情页是**原生路由**
+ * （+ DB 驱动的 /newsdetail）。六大赋能的 6 个详情页是**原生路由**
  * （src/app/empower/[slug]），不在复刻快照内。
  *
  * 旧路由（/newslist、/center、/traffic、/work、/starproject…）由

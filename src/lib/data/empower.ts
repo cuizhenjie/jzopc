@@ -17,12 +17,14 @@ export type EmpowerDetail = {
   related: string[];
 };
 
+/* 六大赋能（2026-11-19 对齐参考站 /empower：八模块收敛为六模块——
+ * 供需市场+流量赋能 → 供需订单（market），企服超市+资本政策 → 企服资本（capital））。 */
 export const empowerDetails: EmpowerDetail[] = [
   {
     slug: 'space',
     index: '01',
     title: '集智空间',
-    tagline: '拎包入驻的工位与独立办公室，会议、路演、直播一站配齐。',
+    tagline: '拎包入驻的工位与独立办公室，会议、直播、路演一站配齐。',
     heroDesc:
       '首期 3000 余平米，位于北京市丰台区集美家居大红门店3号厅2层 集智OPC社区。工位、独立办公室、会议室、路演厅与直播影棚一站配齐，工商财税法务办事窗口就在楼里。',
     values: [
@@ -43,13 +45,13 @@ export const empowerDetails: EmpowerDetail[] = [
       { label: '位置', value: '北京市丰台区集美家居大红门店3号厅2层 集智OPC社区' },
       { label: '启动运营', value: '2026 年 10 月' },
     ],
-    related: ['academy', 'enterprise', 'market'],
+    related: ['academy', 'capital', 'market'],
   },
   {
     slug: 'agents',
     index: '02',
     title: '智能体',
-    tagline: '把大模型封装成能直接干活的数字员工，不开技术门槛。',
+    tagline: '把大模型封装成能直接干活的数字员工，不用自己搭技术栈。',
     heroDesc:
       '汇聚覆盖办公、写作、编程、设计、图像、视频、音频等场景的 AI 智能体，帮你把重复的活儿交出去。',
     values: [
@@ -58,13 +60,13 @@ export const empowerDetails: EmpowerDetail[] = [
       { title: '持续更新', desc: '智能体目录持续扩充，新增条目会同步到社区市场与本页面。' },
     ],
     items: ['办公协同', '写作与长文', '编程与代码', '设计出图', '图像生成', '视频生成', '音频与配音'],
-    related: ['academy', 'market', 'traffic'],
+    related: ['academy', 'market', 'capital'],
   },
   {
     slug: 'compute',
     index: '03',
     title: '算力超市',
-    tagline: 'GPU 按需租用，大模型一次接入，还能对接算力券补贴。',
+    tagline: 'GPU 按需租用，大模型与工具集一次接入，还能对接算力券补贴。',
     heroDesc:
       '把分散的算力供应商接到一个入口上。社区团队按你的项目阶段与月度预算给建议，不鼓励一上来就囤算力。',
     values: [
@@ -78,9 +80,9 @@ export const empowerDetails: EmpowerDetail[] = [
   },
   {
     slug: 'academy',
-    index: '04',
+    index: '05',
     title: '集智商学院',
-    tagline: '实战课程、AIGC 认证、研学班与就业推荐，一条线把人补齐。',
+    tagline: '从课程到就业一站式打通，也能为企业定制团队培训。',
     heroDesc:
       '学AI技能拿高薪Offer让未来，从这里开始。提供AI人才培养与就业服务，助力个人成长与企业数字化升级。',
     values: [
@@ -90,73 +92,39 @@ export const empowerDetails: EmpowerDetail[] = [
       { title: '就业推荐', desc: '课程结束后进入岗位推荐与入职跟踪环节。' },
     ],
     items: ['AI 电商', 'AIGC', 'AI 漫剧', '大数据工程师', '短视频运营'],
-    related: ['space', 'agents', 'enterprise'],
-  },
-  {
-    slug: 'enterprise',
-    index: '05',
-    title: '企服超市',
-    tagline: '人、财、税、法四项基础服务打包，后台的事交给专业的人。',
-    heroDesc:
-      '工商财税法务是每个团队都要重复做的事。把它们打包给专业的人，你只保留真正该你做的事。',
-    values: [
-      { title: '人', desc: '社保、公积金、招聘与劳动关系的基础事务。' },
-      { title: '财', desc: '记账、报税、账务梳理与成本结构建议。' },
-      { title: '税', desc: '税务合规与专项事项处理。' },
-      { title: '法', desc: '合同审阅、知识产权与常见商事法律问题。' },
-    ],
-    items: ['工商注册与变更', '代理记账与报税', '合同与法务顾问', '知识产权与商标', '人事社保代办'],
-    pending: '具体服务清单、承办方与计费方式正在与服务商确认，整理完成后在此公示。',
-    related: ['space', 'capital', 'market'],
+    related: ['space', 'agents', 'capital'],
   },
   {
     slug: 'market',
-    index: '06',
-    title: '供需市场',
-    tagline: '社区内撮合，外部接 1000+ 家企业需求，把能力直接变成收入。',
+    index: '04',
+    title: '供需订单',
+    tagline: '一边是流量，一边是订单，产品做出来就有人看见、有人买。',
     heroDesc:
-      '加入集智 AI OPC 交易市场 上架智能体能力，发布项目需求，链接产业伙伴，共筑 AI 产业新生态。',
+      '社区内撮合与 AIGC 流量生产基地放在同一条链路上——集团生态与商会需求优先匹配，产品做出来就有人看见、有人买。',
     values: [
-      { title: '供需发布', desc: '发布 AI 项目需求或智能体服务，高效撮合产业合作机会。' },
-      { title: '智能匹配', desc: '依托社区生态，精准对接开发者、投资方与产业资源。' },
-      { title: '能力展示', desc: '上架AI产品与落地案例，打造个人与项目品牌影响力。' },
-      { title: '产业共创', desc: '融入集智 AI 开放社区，携手伙伴共建 AI 智能体产业生态。' },
+      { title: '流量赋能与客户导入', desc: 'AIGC 流量生产基地就在社区里，让产品先被看见，再谈成交。' },
+      { title: '业务撮合与共创落地', desc: '集团生态与商会需求优先匹配，社区内优先撮合产业合作机会。' },
+      { title: '订单变现与资源对接', desc: '做完就能卖、卖了能复购，把能力直接变成收入。' },
     ],
-    items: ['需求发布与承接', '能力与案例展示', '社区内优先撮合', '外部企业需求对接'],
-    related: ['agents', 'traffic', 'capital'],
-  },
-  {
-    slug: 'traffic',
-    index: '07',
-    title: '流量赋能',
-    tagline: 'AIGC 内容产能就在社区里，让产品先被看见，再谈成交。',
-    heroDesc:
-      '依托已入驻社区的 AIGC 流量生产基地，把内容产能放在创业者触手可及的地方——先被看见，才谈得上成交。',
-    values: [
-      { title: '产能在场', desc: 'AIGC 内容生产团队就在社区里，需求可以直接对接人，不用走采购流程。' },
-      { title: '先被看见', desc: '产品上线前的素材、投放与内容测试，社区能提供就近的支持。' },
-      { title: '从流量到成交', desc: '流量不是终点，最终还是要回到订单与收入。' },
-    ],
-    items: ['AIGC 内容生产', '产品素材与视觉', '投放与账号运营', '内容测试与迭代'],
-    pending:
-      '集智AIGC新媒体流量基地介绍与赋能机制的资料正在整理中，正式内容将补充到本页。',
-    related: ['market', 'agents', 'academy'],
+    items: ['需求发布与承接', '能力与案例展示', '社区内优先撮合', '外部企业需求对接', 'AIGC 内容生产', '投放与账号运营'],
+    related: ['agents', 'capital', 'space'],
   },
   {
     slug: 'capital',
-    index: '08',
-    title: '资本政策',
-    tagline: '对接创投机构，协助申报 AI OPC 相关政策，把钱的问题也解决。',
+    index: '06',
+    title: '企服资本',
+    tagline: '人财税法在楼里办完，投融资与政策补贴把资金接上。',
     heroDesc:
-      '创业早期最缺的两样东西：启动资金和政策支持。社区把对接与申报协助放在同一张桌子上。',
+      '创业早期最花时间的两类后台事务——工商财税法务与融资政策申报——社区把它们放在同一张桌子上办完。',
     values: [
-      { title: '创投对接', desc: '对接关注 AI 与一人公司的投资机构，以真实交付能力而不是 PPT 做判断。' },
-      { title: '政策申报协助', desc: '协助理解并申报 AI OPC 相关政策，减少创业者自己摸政策的时间。' },
+      { title: '人财税法', desc: '社保公积金、记账报税、税务合规与商事法律的基础事务打包，交给专业的人。' },
+      { title: '投融资对接', desc: '对接关注 AI 与一人公司的投资机构，集团创投基金直投早期项目。' },
+      { title: '政策申报协助', desc: '协助理解并申报 AI OPC 相关政策，算力券、场地补贴一站申报。' },
       { title: '把时间还给产品', desc: '跑腿的事交给社区，创业者把时间花在打磨产品和接客户上。' },
     ],
-    items: ['创投机构对接', 'AI OPC 政策申报协助', '算力券与数据券通道', '融资材料预审建议'],
+    items: ['工商注册与变更', '代理记账与报税', '合同与法务顾问', '人事社保代办', '创投机构对接', 'AI OPC 政策申报协助', '算力券与数据券通道'],
     pending: '具体政策清单、申报流程与对接机构名单正在整理中。',
-    related: ['compute', 'enterprise', 'market'],
+    related: ['compute', 'space', 'market'],
   },
 ];
 
@@ -164,7 +132,7 @@ export function getEmpowerDetail(slug: string): EmpowerDetail | undefined {
   return empowerDetails.find((m) => m.slug === slug);
 }
 
-/* ── DB 优先的运行时读取（2026-10-25 管理后台八大赋能模块接入）─────────────
+/* ── DB 优先的运行时读取（2026-10-25 管理后台六大赋能模块接入）─────────────
  * empower_modules 表由管理后台维护（迁移 0005 已把内置详情种子化）。
  * 读取策略与 src/lib/queries 同款：DB 未配置 / 出错 / 该 slug 未发布 →
  * 回落静态 empowerDetails；「已配置且该 slug 在库里被下架」→ 返回 null

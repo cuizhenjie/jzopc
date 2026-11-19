@@ -16,7 +16,7 @@ export const site = {
   // 生产根地址（用户确认）。本地开发可用 NEXT_PUBLIC_SITE_URL 覆盖。
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.jizhiai.net.cn',
   description:
-    '集美科技旗下，面向 AI 创业团队的一站式 AI 应用综合赋能平台。位于北京市丰台区集美家居大红门店3号厅2层 集智OPC社区，首期 3000 余平米，以八大赋能体系为核心，整合产业资源，赋能 AI 创业团队。',
+    '集美科技旗下，面向 AI 创业团队的一站式 AI 应用综合赋能平台。位于北京市丰台区集美家居大红门店3号厅2层 集智OPC社区，首期 3000 余平米，以六大赋能体系为核心，整合产业资源，赋能 AI 创业团队。',
   /**
    * 联系方式（PRD FR-HOME-09 要求页脚展示）。
    *
@@ -61,13 +61,13 @@ export const nav = publicNavigation;
 /** 已确认的三版简介，与关于页生成器共用一份数据。 */
 export const intros = aboutCopy.intros;
 
-/** 八大赋能：编号 / 标题 / 一句话（docx 原文表） */
+/** 六大赋能：编号 / 标题 / 一句话（与参考站 /empower 及 empowerDetails 对齐） */
 export const empowerModules = [
   {
     slug: 'space',
     index: '01',
     title: '集智空间',
-    tagline: '拎包入驻的工位与独立办公室，会议、路演、直播一站配齐。',
+    tagline: '拎包入驻的工位与独立办公室，会议、直播、路演一站配齐。',
     href: '/empower/space',
     leadType: 'space',
   },
@@ -75,7 +75,7 @@ export const empowerModules = [
     slug: 'agents',
     index: '02',
     title: '智能体',
-    tagline: '把大模型封装成能直接干活的数字员工，不开技术门槛。',
+    tagline: '把大模型封装成能直接干活的数字员工，不用自己搭技术栈。',
     href: '/empower/agents',
     leadType: null,
   },
@@ -83,47 +83,31 @@ export const empowerModules = [
     slug: 'compute',
     index: '03',
     title: '算力超市',
-    tagline: 'GPU 按需租用，大模型一次接入，还能对接算力券补贴。',
+    tagline: 'GPU 按需租用，大模型与工具集一次接入，还能对接算力券补贴。',
     href: '/empower/compute',
     leadType: 'compute',
   },
   {
-    slug: 'academy',
-    index: '04',
-    title: '集智商学院',
-    tagline: '实战课程、AIGC 认证、研学班与就业推荐，一条线把人补齐。',
-    href: '/empower/academy',
-    leadType: null,
-  },
-  {
-    slug: 'enterprise',
-    index: '05',
-    title: '企服超市',
-    tagline: '人、财、税、法四项基础服务打包，后台的事交给专业的人。',
-    href: '/empower/enterprise',
-    leadType: 'enterprise',
-  },
-  {
     slug: 'market',
-    index: '06',
-    title: '订单市场',
-    tagline: '社区内撮合，外部接 1000+ 家企业需求，把能力直接变成收入。',
+    index: '04',
+    title: '供需订单',
+    tagline: '一边是流量，一边是订单，产品做出来就有人看见、有人买。',
     href: '/empower/market',
     leadType: null,
   },
   {
-    slug: 'traffic',
-    index: '07',
-    title: '流量赋能',
-    tagline: 'AIGC 内容产能就在社区里，让产品先被看见，再谈成交。',
-    href: '/empower/traffic',
-    leadType: 'traffic',
+    slug: 'academy',
+    index: '05',
+    title: '集智商学院',
+    tagline: '从课程到就业一站式打通，也能为企业定制团队培训。',
+    href: '/empower/academy',
+    leadType: null,
   },
   {
     slug: 'capital',
-    index: '08',
-    title: '资本政策',
-    tagline: '对接创投机构，协助申报 AI OPC 相关政策，把钱的问题也解决。',
+    index: '06',
+    title: '企服资本',
+    tagline: '人财税法在楼里办完，投融资与政策补贴把资金接上。',
     href: '/empower/capital',
     leadType: 'capital',
   },
@@ -180,7 +164,7 @@ export const footerNav = [
     ],
   },
   {
-    title: '八大赋能',
+    title: '六大赋能',
     links: empowerModules.map((m) => ({ label: m.title, href: m.href })),
   },
   {

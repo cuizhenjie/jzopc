@@ -181,8 +181,9 @@ const SANITIZE_OPTIONS = {
   exclusiveFilter: (frame) => {
     if (frame.tag === 'img') {
       const src = frame.attribs.src ?? '';
-      // 站内素材（编译期已改写为 /opc/reference/...）或 https 外链才留
-      return !src.startsWith('/opc/reference/') && !src.startsWith('https://');
+      // 站内素材（/opc/reference/ 编译期改写、/images/ 站内静态，如企业微信
+      // 客服二维码）或 https 外链才留
+      return !src.startsWith('/opc/reference/') && !src.startsWith('/images/') && !src.startsWith('https://');
     }
     return false;
   },
@@ -264,6 +265,26 @@ function moveJoinOkOutsideForm(html) {
     /<div class="okbox" id="joinOk"([^>]*)>([\s\S]*?)<\/div>([\s\S]*?)(<\/form>)/,
     '$3$4<div class="okbox" id="joinOk"$1 role="status" aria-live="polite">$2</div>',
   );
+}
+
+/**
+ * /apply 表单下方注入「企业微信客服」二维码卡片（2026-11-19 需求）。
+ *
+ * 参考站原文没有这个区块（站内定制，不走快照）；注入点在 </form> 之后、
+ * okbox 之前 —— moveJoinOkOutsideForm 会把 okbox 插到 </form> 紧后，
+ * 呈现顺序为 表单 → 提交状态框 → 客服卡片。二维码图片是站内静态资源
+ * （public/images/wechat-work-qr.png），不在参考站 assets 管线内。
+ */
+function appendJoinWeComCard(html) {
+  const card = `
+<div class="wecom-card" style="margin-top:18px;padding:20px 22px;display:flex;gap:16px;align-items:center;border:1px solid #D8E4F5;border-radius:14px;background:#F7FAFF">
+  <img src="/images/wechat-work-qr.png" alt="企业微信客服二维码" width="104" height="104" style="display:block;width:104px;height:104px;border-radius:10px;background:#ffffff" />
+  <div>
+    <b style="font-size:15px;color:#0D2B6E">企业微信客服</b>
+    <p style="margin:6px 0 0;font-size:13.5px;color:#42566E;line-height:1.8">填表之外，也可以扫码添加企业微信客服，直接咨询入驻事宜。</p>
+  </div>
+</div>`;
+  return html.replace('</form>', `</form>${card}`);
 }
 
 /**
@@ -506,7 +527,7 @@ function markDynamicBlocks(route, html) {
       <div class="card rv vis" data-d="2">
         <span class="card__no" style="font-size:34px">03</span>
         <h3>首期 3000+ ㎡ 空间启用</h3>
-        <p>首期 3000+ ㎡ 共享空间落地北京市丰台区集美家居大红门店3号厅2层 集智OPC社区，八大赋能一站式配齐。</p>
+        <p>首期 3000+ ㎡ 共享空间落地北京市丰台区集美家居大红门店3号厅2层 集智OPC社区，六大赋能一站式配齐。</p>
       </div>
     </div>
   </div>
@@ -699,6 +720,7 @@ function compilePage(route) {
   if (route.path === '/apply') {
     html = wireJoinFormLabels(html);
     html = wireAgreementLinks(html);
+    html = appendJoinWeComCard(html);
   }
   // /market 的五处修正同样只作用于本页：结果卡换状态框 / 改名 / 删提示 /
   // 改错误文案 / 补 label 关联（两表单同名不同义，wireMarketFormLabels 内部按表单分块处理）。

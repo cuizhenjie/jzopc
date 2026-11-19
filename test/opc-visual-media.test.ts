@@ -83,15 +83,22 @@ test('页面引用的图片全部落在运行时素材目录里，且文件真�
   for (const [path, page] of Object.entries(pages)) {
     for (const match of page.html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"/g)) {
       const src = match[1];
-      assert.ok(src.startsWith('/opc/reference/img/'), `${path} 的图片不在参考站素材目录：${src}`);
+      // /opc/reference/img/：参考站快照素材；/images/：站内静态资源
+      // （如 2026-11-19 入驻页/页脚的企业微信客服二维码）
+      assert.ok(
+        src.startsWith('/opc/reference/img/') || src.startsWith('/images/'),
+        `${path} 的图片不在参考站素材目录：${src}`,
+      );
       assert.ok(existsSync(resolve(repoRoot, `public${src}`)), `${path} 引用的图片缺失：${src}`);
       referenced.add(src);
     }
   }
   assert.ok(referenced.size >= 20, `页面引用的图片过少：${referenced.size}`);
-  // 引用的图片必须是素材目录的子集（不得引用目录外的东西）
+  // 引用的参考站图片必须是素材目录的子集（不得引用目录外的东西）；
+  // /images/ 站内静态资源不在此目录管辖内。
   const available = new Set(readdirSync(RUNTIME_IMG_DIR).map((name) => `/opc/reference/img/${name}`));
   for (const src of referenced) {
+    if (!src.startsWith('/opc/reference/img/')) continue;
     assert.ok(available.has(src), `页面引用了素材目录里没有的文件：${src}`);
   }
 });

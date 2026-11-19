@@ -37,7 +37,7 @@ export default function NotFound() {
       <div className="mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[13px] text-[var(--color-ink-3)]">
         {[
           { label: '关于集智', href: '/about' },
-          { label: '八大赋能', href: '/empower/space' },
+          { label: '六大赋能', href: '/empower/space' },
           { label: '集智商学院', href: '/center' },
           { label: '社区动态', href: '/newslist' },
         ].map((l) => (

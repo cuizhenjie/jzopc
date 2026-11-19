@@ -26,7 +26,7 @@ export default function Footer() {
             <h5>平台</h5>
             <ul className="ft__links">
               <li><Link href="/health">大健康+AI</Link></li>
-              <li><Link href="/empower">八大赋能</Link></li>
+              <li><Link href="/empower">六大赋能</Link></li>
               <li><Link href="/market">供需发布</Link></li>
               <li><Link href="/growth">流量赋能</Link></li>
               <li><Link href="/academy">集智商学院</Link></li>
@@ -58,6 +58,21 @@ export default function Footer() {
                   <path d="M12 7v5l3 2" />
                 </svg>
                 <span>周一至周五 9:30 – 18:00</span>
+              </li>
+              <li style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+                {/* 企业微信客服二维码（2026-11-19）：白底图贴深色页脚，加白衬与圆角 */}
+                <img
+                  src="/images/wechat-work-qr.png"
+                  alt="企业微信客服二维码"
+                  width={72}
+                  height={72}
+                  style={{ display: 'block', width: 72, height: 72, borderRadius: 8, background: '#ffffff', padding: 4 }}
+                />
+                <span>
+                  企业微信客服
+                  <br />
+                  <span style={{ opacity: 0.72, fontSize: 12.5 }}>扫码添加 · 咨询入驻</span>
+                </span>
               </li>
             </ul>
           </div>
