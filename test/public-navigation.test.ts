@@ -138,10 +138,12 @@ describe('公开导航契约（与参考站菜单逐项一致）', () => {
 describe('页脚链接可达', () => {
   const footerSource = read('src/components/layout/Footer.tsx');
   const footerHrefs = [...footerSource.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+  const isExternal = (href: string) => /^https?:\/\//i.test(href);
+  const internalHrefs = footerHrefs.filter((href) => !isExternal(href));
 
-  test('页脚至少有一组链接，且全部可在 src/app/ 找到路由', () => {
+  test('页脚至少有一组链接，且站内链接全部可在 src/app/ 找到路由', () => {
     assert.ok(footerHrefs.length >= 8, '页脚链接过少');
-    for (const href of footerHrefs) {
+    for (const href of internalHrefs) {
       const path = href.split('#')[0];
       const matched = pageRoutes.some((route) => routeMatches(route, path));
       assert.ok(matched, `页脚链接 ${href} 在 src/app/ 下没有对应路由`);
@@ -151,7 +153,7 @@ describe('页脚链接可达', () => {
   test('页脚锚点指向 /about 的真实锚点', () => {
     const about = JSON.parse(read('src/lib/opc/generated/pages.json'))['/about'].html as string;
     const anchors = new Set([...about.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
-    for (const href of footerHrefs) {
+    for (const href of internalHrefs) {
       if (!href.includes('#')) continue;
       const [path, fragment] = href.split('#');
       assert.equal(path, '/about', href);
@@ -159,9 +161,9 @@ describe('页脚链接可达', () => {
     }
   });
 
-  test('页脚链接只指向已声明的公开路由（无死链）', () => {
+  test('页脚站内链接只指向已声明的公开路由（无死链）', () => {
     const publicRoutes = new Set(['/', '/about', '/health', '/empower', '/market', '/growth', '/academy', '/news', '/apply']);
-    for (const href of footerHrefs) {
+    for (const href of internalHrefs) {
       assert.ok(publicRoutes.has(href.split('#')[0]), `页脚链接 ${href} 不在公开路由里`);
     }
   });
@@ -259,6 +261,10 @@ describe('公开外壳边界', () => {
     // 备案号必须来自 site.icp（单一事实源），不允许在组件里硬编码
     assert.ok(config.includes('京ICP备2023030613号-16'), 'site.icp 应为业务方提供的备案号（含 -16 分号）');
     assert.ok(footer.includes('{site.icp}'), 'Footer 必须渲染 site.icp');
+    assert.ok(
+      footer.includes('href="https://beian.miit.gov.cn/"'),
+      '备案号必须链到工信部备案查询站',
+    );
     assert.ok(!/京ICP备\s*X/i.test(footer), 'Footer 不得残留占位备案号');
     assert.ok(!/京ICP备\s*X/i.test(config), '配置里不得残留占位备案号');
   });

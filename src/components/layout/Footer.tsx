@@ -89,7 +89,9 @@ export default function Footer() {
 
         <div className="ft__bt">
           <span>© {year} {site.company}　保留所有权利</span>
-          <span>{site.icp}</span>
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+            {site.icp}
+          </a>
         </div>
       </div>
     </footer>
