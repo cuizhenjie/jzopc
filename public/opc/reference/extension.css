@@ -107,6 +107,18 @@
 
 /* ---------- 入驻页：要求 / 权益 / 流程 ---------- */
 .opc-site .join-split{gap:48px}
+/* 提交成功后：左栏提示面板与右栏「OPC 入驻要求」卡片顶部看齐、内容上下居中 */
+.opc-site .join-split.join-done{align-items:start}
+.opc-site .join-split .okbox.okbox--done{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;text-align:center;padding:34px 26px;margin-top:0;
+}
+.opc-site .join-split .okbox.okbox--done .okbox__ic{
+  display:grid;place-items:center;width:48px;height:48px;border-radius:50%;
+  background:rgba(63,224,248,.3);color:#0B4A6F;font-size:20px;font-weight:900;line-height:1;
+}
+.opc-site .join-split .okbox.okbox--done .okbox__t{font-size:19px;font-weight:900;color:#0D2B6E;line-height:1.4}
+.opc-site .join-split .okbox.okbox--done .okbox__d{font-size:14px;font-weight:500;color:#42566E;line-height:1.8}
 .opc-site .jblk{
   background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px 26px 28px;
   box-shadow:var(--shadow);
@@ -230,6 +242,57 @@
 }
 .opc-site .agree-check input{width:17px;height:17px;margin-top:3px;flex:0 0 auto;accent-color:#2F7BFF}
 .opc-site .agree-check:focus-within{outline:2px solid rgba(46,130,200,.45);outline-offset:2px}
+
+/* ---------- 入驻表单「项目介绍资料」附件字段 ----------
+   站内定制字段（2026-11-24），由 build-opc-reference.mjs 的 appendJoinAttachmentField
+   在「项目一句话简介」之后注入；上传交互在 ReferenceInteractions。
+   - 原生文件框只做视觉隐藏（保留可聚焦 / 可读屏），点选热区是紧随其后的
+     label.jfile__box——整块可点，键盘聚焦时焦点环画在 box 上；
+   - 状态由类驱动：jfile--busy 显示进度条；jfile--done / bad 显示「移除附件」；
+     bad 沿用参考站 .field.bad 的红框语义。
+   main.css 的 `.field input` 会给所有 input 套 48px 边框盒子，文件框要整体还原。 */
+.opc-site .jfile__opt{
+  display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;
+  background:var(--bg-2);color:var(--gray);font-size:12px;font-weight:600;vertical-align:1px;
+}
+.opc-site .jfile .jfile__input{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;border:0;background:none;
+  overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;
+}
+.opc-site .jfile .jfile__input:focus-visible{outline:none}
+.opc-site .jfile .jfile__box{
+  display:flex;align-items:center;gap:12px;min-height:60px;padding:12px 16px;margin-bottom:0;
+  border:1px dashed #B8D3F2;border-radius:12px;background:#F7FAFF;cursor:pointer;
+  font-size:13.5px;font-weight:inherit;color:#42566E;transition:border-color .2s,background .2s;
+}
+.opc-site .jfile .jfile__box:hover{border-color:#2F7BFF;background:#FCFDFF}
+.opc-site .jfile .jfile__input:focus-visible + .jfile__box{
+  outline:3px solid rgba(47,123,255,.5);outline-offset:3px;border-style:solid;
+}
+.opc-site .jfile__icon{flex:0 0 auto;color:#2F7BFF}
+.opc-site .jfile__text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.opc-site .jfile__name{
+  font-size:14px;font-weight:700;color:#26374C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+/* 格式说明用 --gray 而不是更浅的 --gray-2：12px 小字在 #F7FAFF 底上要保住 4.5:1 */
+.opc-site .jfile__hint{font-size:12px;font-weight:400;line-height:1.6;color:var(--gray)}
+.opc-site .jfile__progress{
+  display:none;height:4px;margin-top:10px;border-radius:999px;background:#E4EBF5;overflow:hidden;
+}
+.opc-site .jfile--busy .jfile__progress{display:block}
+.opc-site .jfile__fill{display:block;width:0;height:100%;border-radius:999px;background:#2F7BFF;transition:width .2s}
+.opc-site .jfile__msg{display:block;margin-top:6px;font-size:12.5px;font-weight:600;line-height:1.7;color:#42566E}
+.opc-site .jfile__msg:empty{display:none}
+.opc-site .jfile.bad .jfile__box{border-color:#E0807C;background:#FFF9F9}
+.opc-site .jfile.bad .jfile__msg{color:#D9534F}
+.opc-site .jfile__remove{
+  display:none;align-items:center;min-height:32px;margin-top:10px;padding:0 14px;
+  border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--gray);
+  font-size:13px;font-weight:600;cursor:pointer;transition:border-color .2s,color .2s;
+}
+.opc-site .jfile__remove:hover{border-color:#E0807C;color:#D9534F}
+.opc-site .jfile--done .jfile__remove,
+.opc-site .jfile.bad .jfile__remove{display:inline-flex}
 
 /* 动态卡标题链接：多行时行高不足 24px（WCAG 2.2 SC 2.5.8 AA 触控目标下限） */
 .opc-site .nitem__bd h3 a{
@@ -370,7 +433,7 @@
 /* ---------- 首页 hero 统计数字墙（单位下沉到第二行，2026-11-11）----------
    main.css 的 .hstat b i 只认数字行里的符号（+），单位被同一条规则带成
    0.62em 的薄荷色小字，挤在数字后面看不清口径。现在口径改成：
-     第一行：3000+ / 5+ / 8+ / 40+
+     第一行：3000+ / 5+ / 6+ / 40+
      第二行：m² 首期空间 / 月 工位免租期 / 赋能体系 / 年 集团产业积累
    单位由 .hstat__u 承载，放在标签行、标签之前，比标签更淡一档做视觉分层。 */
 .opc-site .hstat > span .hstat__u{

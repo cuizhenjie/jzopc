@@ -91,6 +91,11 @@ export interface ApplyFormValues {
   track: string;
   /** 一句话简介（textarea[name=intro]）。 */
   intro: string;
+  /**
+   * 「项目介绍资料」附件的上传票据（选填）：选文件后由 /api/leads/attachments 签发，
+   * 提交时原样带给后台验签。没选文件 / 已移除时不传。
+   */
+  attachmentToken?: string;
   /** 是否同意入驻须知（checkbox[name=agree]）。 */
   agree: boolean;
 }
@@ -111,6 +116,8 @@ export interface LeadPayload {
   sourceRef: string;
   /** 表单原始取值（仅供需发布表单携带），入库 leads.form_payload 供后台结构化展示。 */
   formPayload?: Record<string, unknown>;
+  /** 「项目介绍资料」附件票据（仅供入驻意向表携带），服务端验签后入库 leads.attachment。 */
+  attachmentToken?: string;
   /**
    * 幂等键：内容指纹（场景 + 手机号 + message 哈希）。
    * 服务端 leads.idempotency_key 是全局部分唯一索引，30 分钟窗口内
@@ -130,6 +137,9 @@ function shortHash(input: string): string {
 /** 「需要哪些赋能」在 message 里的固定行首。 */
 export const APPLY_NEEDS_LINE_PREFIX = '需要哪些赋能：';
 
+/** 附件票据参与幂等键指纹时的行首（只进指纹，不进 message）。 */
+export const APPLY_ATTACHMENT_LINE_PREFIX = '附件票据：';
+
 /**
  * 入驻意向表 → 线索载荷。
  *
@@ -138,12 +148,21 @@ export const APPLY_NEEDS_LINE_PREFIX = '需要哪些赋能：';
  *   - 团队人数     → teamSize
  *   - 需要哪些赋能 → message 追加一行「需要哪些赋能：A、B」
  *   - 同意条款     → agreeTerms（申请入驻场景后台强制为 true）
+ *   - 项目介绍资料 → attachmentToken（上传票据，验签后写 leads.attachment；没选文件不带该字段）
+ *
+ * 幂等键由手机号 + message 派生；带了附件票据时把票据一并算进去：
+ *   - 没附件：与以前完全一致（同内容同键）；
+ *   - 有附件：同一次提交的重复点击 / 网络重试用的是同一张票据 → 同键，照常去重；
+ *     而刷新页面、重新选文件再提交会拿到新票据 → 视为一条新线索入库。
+ *     否则「同样的话 + 换了一份资料」会被当成重复提交静默吞掉，运营永远看不到新资料。
  */
 export function buildApplyLeadPayload(values: ApplyFormValues): LeadPayload {
   const needs = (values.need ?? []).map((item) => item.trim()).filter(Boolean);
   const message = [values.intro.trim(), needs.length ? `${APPLY_NEEDS_LINE_PREFIX}${needs.join('、')}` : '']
     .filter(Boolean)
     .join('\n');
+  const attachmentToken = (values.attachmentToken ?? '').trim();
+  const fingerprint = attachmentToken ? `${message}\n${APPLY_ATTACHMENT_LINE_PREFIX}${attachmentToken}` : message;
   return {
     leadType: APPLY_LEAD_TYPE,
     name: values.contact.trim(),
@@ -157,7 +176,9 @@ export function buildApplyLeadPayload(values: ApplyFormValues): LeadPayload {
     agreeTerms: values.agree === true,
     sourcePage: '/apply',
     sourceRef: 'join-form',
-    idempotencyKey: `ap:${values.tel.trim()}:${shortHash(message)}`,
+    // 空票据不传字段（与「没选文件」同形），避免给后台送一个空的 attachmentToken
+    ...(attachmentToken ? { attachmentToken } : {}),
+    idempotencyKey: `ap:${values.tel.trim()}:${shortHash(fingerprint)}`,
   };
 }
 

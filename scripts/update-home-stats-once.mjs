@@ -5,7 +5,7 @@
  * 产物删除，四项数据改由统计数字墙承载，site_stats 同步换值：
  *   入驻智能体   → 3000+ m² 首期空间
  *   活跃创业者   → 5+ 月 工位免租期
- *   精品课程     → 8+ 赋能体系
+ *   精品课程     → 6+ 赋能体系（2026-11-19 八大→六大赋能后同步改值）
  *   集团产业积累 → 40+ 年 集团产业积累
  * key 是纯标识符（无前台消费方按 key 取数），沿用不动，只改 value/suffix/label。
  *
@@ -36,7 +36,7 @@ const sb = createClient(url, key, { auth: { persistSession: false } });
 const NEW_STATS = [
   { key: 'agents', value: 3000, suffix: '+ m²', label: '首期空间', sort_order: 1 },
   { key: 'creators', value: 5, suffix: '+ 月', label: '工位免租期', sort_order: 2 },
-  { key: 'courses', value: 8, suffix: '+', label: '赋能体系', sort_order: 3 },
+  { key: 'courses', value: 6, suffix: '+', label: '赋能体系', sort_order: 3 },
   { key: 'partners', value: 40, suffix: '+ 年', label: '集团产业积累', sort_order: 4 },
 ];
 

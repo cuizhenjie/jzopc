@@ -133,7 +133,7 @@ export default function AgreementPage() {
           <div className="card" style={{ padding: '22px 24px', marginTop: '18px' }}>
             <h3>对接与参观</h3>
             <p style={{ fontSize: '13.5px', lineHeight: '1.9', marginTop: '8px' }}>
-              提交意向表后，我们会在 1 个工作日内与您联系；如需预约参观，可在沟通时一并说明。
+              提交意向表后，我们会在 2 个工作日内与您联系；如需预约参观，可在沟通时一并说明。
               空间地址：北京市丰台区集美家居大红门店3号厅2层 集智OPC社区 · 首期 3000+ ㎡，
               开放时间：周一至周五 9:30 – 18:30（参观请提前预约）。
             </p>

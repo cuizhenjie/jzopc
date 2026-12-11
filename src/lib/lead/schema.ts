@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LEAD_ATTACHMENT_TOKEN_MAX_LENGTH } from './attachment';
 
 /** 留资类型：与 PRD §5.9 FR-LEAD-01 一致 */
 export const leadTypes = [
@@ -81,6 +82,18 @@ export const leadSchema = z.object({
     .record(z.string(), z.unknown())
     .refine((v) => JSON.stringify(v).length <= 4096, '表单数据过大')
     .optional(),
+  /**
+   * 附件票据：/apply 入驻意向表上传「项目介绍资料」后拿到的签名票据
+   * （签发与验签见 src/lib/lead/attachment-token.ts）。这里只限制长度与形态；
+   * 验签在路由里做——通过才把附件记录写进 leads.attachment，不通过整条线索拒收
+   * 并提示重新上传（用户明确要附的文件不能被静默丢掉）。其它留资类型不传。
+   */
+  attachmentToken: z
+    .string()
+    .trim()
+    .max(LEAD_ATTACHMENT_TOKEN_MAX_LENGTH, '附件信息有误，请重新上传')
+    .optional()
+    .or(z.literal('')),
 });
 
 export type LeadInput = z.infer<typeof leadSchema>;

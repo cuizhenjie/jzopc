@@ -15,6 +15,8 @@ export type LeadNotifyPayload = {
   contact: string;
   orgName?: string;
   sourcePage: string;
+  /** 附件原始文件名（/apply 入驻意向表的「项目介绍资料」）；没附文件时不传 */
+  attachmentName?: string;
 };
 
 /** 通知通道超时（毫秒） */
@@ -36,7 +38,9 @@ export async function notify(data: LeadNotifyPayload): Promise<void> {
 
 /** 企业 IM 文本通知 */
 async function notifyWebhook(data: LeadNotifyPayload): Promise<void> {
-  const text = `【集智 AI OPC 新线索】${data.leadType} | ${data.name} | ${data.contact} | ${data.sourcePage}`;
+  const text = `【集智 AI OPC 新线索】${data.leadType} | ${data.name} | ${data.contact} | ${data.sourcePage}${
+    data.attachmentName ? ` | 附件：${data.attachmentName}` : ''
+  }`;
 
   // WEBHOOK_ENDPOINT 在模块加载时已经 assertSafeOutboundUrl 校验（SSRF 白名单）
   if (WEBHOOK_ENDPOINT) {
@@ -102,6 +106,8 @@ async function notifyEmail(data: LeadNotifyPayload): Promise<void> {
   ];
   if (data.orgName) rows.push(['组织', data.orgName]);
   rows.push(['来源页', data.sourcePage]);
+  // 带附件的线索提醒运营去后台下载（文件本身不进邮件）
+  if (data.attachmentName) rows.push(['项目介绍资料', `${data.attachmentName}（后台线索详情可下载）`]);
 
   const listHtml = rows
     .map(

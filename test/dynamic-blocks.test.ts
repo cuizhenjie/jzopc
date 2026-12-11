@@ -174,7 +174,7 @@ describe('首页统计数字墙 · applyHomeStats', () => {
     const rows: StatRow[] = [
       { value: 3000, suffix: '+ m²', label: '首期空间' },
       { value: 5, suffix: '+ 月', label: '工位免租期' },
-      { value: 8, suffix: '+', label: '赋能体系' },
+      { value: 6, suffix: '+', label: '赋能体系' },
       { value: 40, suffix: '+ 年', label: '集团产业积累' },
     ];
     const out = applyHomeStats(homeHtml, rows);
@@ -185,7 +185,7 @@ describe('首页统计数字墙 · applyHomeStats', () => {
       [
         '<b>3000<i>+</i></b><span><i class="hstat__u">m²</i> 首期空间</span>',
         '<b>5<i>+</i></b><span><i class="hstat__u">月</i> 工位免租期</span>',
-        '<b>8<i>+</i></b><span>赋能体系</span>',
+        '<b>6<i>+</i></b><span>赋能体系</span>',
         '<b>40<i>+</i></b><span><i class="hstat__u">年</i> 集团产业积累</span>',
       ],
     );

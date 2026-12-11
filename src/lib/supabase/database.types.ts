@@ -415,6 +415,7 @@ export type Database = {
           note: string | null;
           idempotency_key: string | null;
           form_payload: Json | null;
+          attachment: Json | null;
           created_at: string;
           updated_at: string;
         };
@@ -437,6 +438,7 @@ export type Database = {
           note?: string | null;
           idempotency_key?: string | null;
           form_payload?: Json | null;
+          attachment?: Json | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -459,6 +461,7 @@ export type Database = {
           note?: string | null;
           idempotency_key?: string | null;
           form_payload?: Json | null;
+          attachment?: Json | null;
           created_at?: string;
           updated_at?: string;
         };

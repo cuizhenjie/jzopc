@@ -73,12 +73,21 @@ update empower_modules
    set published = false
  where slug in ('enterprise', 'traffic') and published;
 
--- ── 3) 校验：已发布模块必须恰好 6 个，且被合并模块必须已下架 ──────────────
+-- ── 3) 首页统计数字墙同步：赋能体系 8+ → 6+ ────────────────────────────────
+-- site_stats 由 blocks-runtime 运行时替换首页 hero 数字墙（烘焙初始值已是 6+，
+-- 此处把 0005 种子的旧行对齐，否则线上仍显示 8+）。
+
+update site_stats
+   set value = 6
+ where key = 'courses' and label = '赋能体系' and value = 8;
+
+-- ── 4) 校验：已发布模块必须恰好 6 个，被合并模块已下架，统计数字已对齐 ─────
 
 do $$
 declare
   n_pub int;
   n_merged_live int;
+  n_stat int;
 begin
   select count(*) into n_pub from empower_modules where published;
   if n_pub <> 6 then
@@ -92,5 +101,10 @@ begin
     raise exception '[FAIL] 被合并模块（enterprise/traffic）仍有 % 条处于发布状态', n_merged_live;
   end if;
 
-  raise notice '[OK] empower_modules 六大赋能就绪（已发布 % 个，enterprise/traffic 已下架）', n_pub;
+  select value into n_stat from site_stats where key = 'courses';
+  if n_stat is distinct from 6 then
+    raise exception '[FAIL] site_stats 赋能体系数字应为 6（实际 %）', n_stat;
+  end if;
+
+  raise notice '[OK] empower_modules 六大赋能就绪（已发布 % 个，enterprise/traffic 已下架，赋能体系 6+）', n_pub;
 end $$;

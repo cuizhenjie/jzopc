@@ -28,6 +28,12 @@ export type AdminLeadRow = {
   idempotency_key: string | null;
   /** 表单原始取值（jsonb）：仅 /market 供需发布表单会写入，见 src/lib/opc/form-payload.ts。 */
   form_payload: Record<string, unknown> | null;
+  /**
+   * 线索附件（jsonb，可空）：仅 /apply 入驻意向表带「项目介绍资料」时写入，
+   * 形态 { key, name, size, contentType }（见 src/lib/lead/attachment.ts）。
+   * 读取前必须过 parseLeadAttachment——下载接口不拿未经校验的 key 去拼存储路径。
+   */
+  attachment: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
 };

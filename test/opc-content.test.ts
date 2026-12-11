@@ -315,8 +315,11 @@ test('需要接后台的交互节点（表单 / 智能体目录）在产物里�
     new Set([...pagesSource[path].html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
   // join-* 是 7 个必填控件的 label 关联 id（编译期 wireJoinFormLabels），
   // 与交互节点一并断言唯一存在。
+  // joinFile* 是「项目介绍资料」附件字段的节点（编译期 appendJoinAttachmentField）：
+  // 驼峰前缀，刻意不占 join-* 命名空间——下面的关联 id 计数断言仍然恰好是 7 个。
   assert.deepEqual([...idsOf('/apply')].sort(), [
     'join-contact', 'join-intro', 'join-size', 'join-team', 'join-tel', 'join-track', 'join-type',
+    'joinFileField', 'joinFileInput', 'joinFileMsg', 'joinFileName', 'joinFileRemove',
     'joinForm', 'joinOk',
   ]);
   assert.deepEqual([...idsOf('/agent')].sort(), ['agentChips', 'agentCount', 'agentGrid', 'agentMore', 'agentSearch']);

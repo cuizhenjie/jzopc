@@ -165,11 +165,11 @@ export default function LeadForm({
           </svg>
         </div>
         <p className="text-[15px] font-medium text-[var(--color-brand-navy)]">{message}</p>
-        {/* 对接时间窗：与全站口径一致（入驻流程 / 赋能页均为「一个工作日内」）。
+        {/* 对接时间窗：与全站口径一致（入驻流程 / 赋能页均为「两个工作日内」）。
             联系方式待业务方在 src/lib/site/config.ts 补充电话 / 邮箱后再补上，
             宁可少写也不编造对外联系方式。 */}
         <p className="mt-2 text-[13px] text-[var(--color-ink-2)]">
-          {leadTypeLabel[leadType]}已受理，社区团队会在 1 个工作日内与你联系，请保持你填写的联系方式畅通。
+          {leadTypeLabel[leadType]}已受理，社区团队会在 2 个工作日内与你联系，请保持你填写的联系方式畅通。
         </p>
         <p className="mt-3 text-[12px] leading-relaxed text-[var(--color-ink-3)]">
           我们仅将你填写的信息用于本次对接沟通，并保存至本次对接完成。

@@ -82,10 +82,12 @@ const ALLOWED_TAGS = [
 ];
 
 const ALLOWED_ATTRIBUTES = {
-  '*': ['class', 'id', 'style', 'title', 'role', 'aria-label', 'aria-hidden', 'aria-selected', 'aria-live', 'data-d', 'data-opc-block', 'hidden'],
+  // aria-describedby：入驻表单「项目介绍资料」的文件框用它关联格式说明 / 上传状态
+  '*': ['class', 'id', 'style', 'title', 'role', 'aria-label', 'aria-hidden', 'aria-selected', 'aria-live', 'aria-describedby', 'data-d', 'data-opc-block', 'hidden'],
   a: ['href', 'target', 'rel', 'name'],
   img: ['src', 'alt', 'width', 'height', 'loading', 'decoding'],
-  input: ['type', 'name', 'value', 'placeholder', 'required', 'checked', 'min', 'max', 'step'],
+  // accept：项目介绍资料文件框的格式过滤（.pdf,.ppt,…），与 src/lib/lead/attachment.ts 的白名单同源
+  input: ['type', 'name', 'value', 'placeholder', 'required', 'checked', 'min', 'max', 'step', 'accept'],
   select: ['name', 'required', 'multiple'],
   option: ['value', 'selected', 'disabled'],
   textarea: ['name', 'placeholder', 'required', 'rows', 'maxlength'],
@@ -380,6 +382,58 @@ function wireSiblingLabels(html, prefix, fields) {
 
 function wireJoinFormLabels(html) {
   return wireSiblingLabels(html, 'join-', JOIN_LABELLED_FIELDS);
+}
+
+/* ── /apply「项目介绍资料」附件字段（站内定制，2026-11-24）─────────────────── */
+
+/**
+ * 支持的扩展名 / 对外口径。**必须与 src/lib/lead/attachment.ts 的
+ * LEAD_ATTACHMENT_EXTS / LEAD_ATTACHMENT_HINT 逐字一致**（这里是 .mjs，引不了 TS；
+ * test/lead-attachment.test.ts 有同步断言）。顺序即对外展示顺序。
+ */
+const LEAD_ATTACHMENT_EXTS = ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'xls', 'xlsx', 'zip'];
+const LEAD_ATTACHMENT_ACCEPT = LEAD_ATTACHMENT_EXTS.map((ext) => `.${ext}`).join(',');
+const LEAD_ATTACHMENT_HINT =
+  '支持格式：PDF、PPT、PPTX、DOC、DOCX、XLS、XLSX、ZIP；推荐上传 PDF，文件大小建议不超过 20M';
+
+/**
+ * 入驻意向表在「项目一句话简介」下方注入「项目介绍资料」上传字段（选填）。
+ *
+ * 参考站原文没有这个字段（站内定制，不走快照——与 appendJoinWeComCard 同一约定）。
+ * 结构上沿用本表单的 .field / label / err 体系，状态全部由类驱动：
+ *   jfile--busy（上传中，显示进度条）· jfile--done（已上传，显示「移除附件」）·
+ *   bad（校验 / 上传失败，沿用 .field.bad 的红框红字）。
+ * 交互（选文件即上传、提交时带票据）在 ReferenceInteractions；样式在 extension.css。
+ *
+ * 可访问性：原生文件框只做视觉隐藏（可聚焦、可读屏），点选热区是包着它的
+ * <label for>；id 用 joinFile 驼峰前缀，不占 join-* （那是 7 个必填控件的关联 id）。
+ */
+const JOIN_ATTACHMENT_FIELD = `
+          <div class="field jfile" id="joinFileField">
+            <label for="joinFileInput">项目介绍资料<span class="jfile__opt">选填</span></label>
+            <input type="file" id="joinFileInput" class="jfile__input" accept="${LEAD_ATTACHMENT_ACCEPT}" aria-describedby="joinFileMsg" />
+            <label for="joinFileInput" class="jfile__box" aria-hidden="true">
+              <svg class="jfile__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
+              <span class="jfile__text">
+                <b class="jfile__name" id="joinFileName">点击选择文件</b>
+                <small class="jfile__hint">${LEAD_ATTACHMENT_HINT}</small>
+              </span>
+            </label>
+            <span class="jfile__progress" aria-hidden="true"><i class="jfile__fill"></i></span>
+            <span class="jfile__msg" id="joinFileMsg" role="status" aria-live="polite"></span>
+            <button type="button" class="jfile__remove" id="joinFileRemove">移除附件</button>
+          </div>`;
+
+/** 锚点：「项目一句话简介」字段的收尾（错误提示 + 该 .field 的闭合标签）。该串全站仅此一处。 */
+const JOIN_INTRO_FIELD_TAIL = /(<span class="err">请写一句项目简介[^<]*<\/span>\s*<\/div>)/;
+
+function appendJoinAttachmentField(html) {
+  if (!JOIN_INTRO_FIELD_TAIL.test(html)) {
+    throw new Error(
+      '/apply 入驻意向表找不到「项目一句话简介」字段锚点（请写一句项目简介），无法注入「项目介绍资料」字段',
+    );
+  }
+  return html.replace(JOIN_INTRO_FIELD_TAIL, `$1\n${JOIN_ATTACHMENT_FIELD}`);
 }
 
 /**
@@ -715,10 +769,12 @@ function compilePage(route) {
   html = promoteCheckboxChips(html);
   html = promoteAgreeCheckbox(html);
   html = differentiatePublishCtas(html);
-  // 入驻表单两处修正只作用于 /apply：market 表单有同名字段（contact/tel），
+  // 入驻表单的修正只作用于 /apply：market 表单有同名字段（contact/tel），
   // 不能让 name 匹配跨页误伤。
   if (route.path === '/apply') {
     html = wireJoinFormLabels(html);
+    // 「项目介绍资料」字段注入在 label 关联之后：新字段自带 for/id，不走 wireJoinFormLabels
+    html = appendJoinAttachmentField(html);
     html = wireAgreementLinks(html);
     html = appendJoinWeComCard(html);
   }

@@ -8,6 +8,11 @@ import {
   filterAgents,
   type MarketFormValues,
 } from '@/lib/opc/form-payload';
+import { formatAttachmentSize, leadAttachmentError } from '@/lib/lead/attachment';
+import {
+  LeadAttachmentAbortError,
+  uploadLeadAttachment,
+} from '@/lib/opc/lead-attachment-client';
 import { mountHeroCarousel } from '@/lib/opc/hero-carousel';
 
 /**
@@ -24,7 +29,8 @@ import { mountHeroCarousel } from '@/lib/opc/hero-carousel';
  *   - 社区动态类目筛选（[data-news-filter]；卡片跳转交给原生链接）
  *   - 智能体目录：分类 chips + 关键词搜索 + 显示更多（#agentChips/#agentGrid/#agentCount/#agentMore）
  *   - 供需发布：需求/供给双 Tab + 表单校验 + 提交并提示成功/失败（#sdNeed/#sdGive/#sdOut 状态框）
- *   - 入驻意向表：校验 + 提交到后台线索接口（#joinForm/#joinOk）
+ *   - 入驻意向表：校验 + 提交到后台线索接口（#joinForm/#joinOk）；
+ *     「项目介绍资料」选填附件选文件即上传（#joinFileField），提交时只带上传票据
  *   - 首页首屏轮播：左右切换、底部步骤条、自动播放（.hero）
  *
  * 与参考站的差异（**刻意**）：
@@ -42,6 +48,68 @@ import { mountHeroCarousel } from '@/lib/opc/hero-carousel';
 function isReducedMotion(): boolean {
   return typeof window !== 'undefined'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * 入驻意向表提交成功后的提示面板（2026-11-24）。
+ *
+ * 布局问题：表单提交后被 display:none 隐藏，左栏只剩提示框；而 .split 默认
+ * align-items:center —— 左栏作为整列居中项，会被右栏「OPC 入驻要求 / 入驻权益 /
+ * 空间地址」这摞长卡片顶到中下部，左上留出一大片空白。
+ *
+ * 这里改成顶部对齐（与「OPC 入驻要求」卡片顶部看齐）+ 面板等高 + 内容上下居中；
+ * 文案全部用 textContent 写入（不拼 HTML），机构名 / 联系人只当纯文本。
+ */
+function showJoinSuccess(joinOk: HTMLElement, orgName: string, contact: string): void {
+  joinOk.textContent = '';
+  // 分两次 add：样式契约测试只认单参 classList 调用（防死规则的类名采集）
+  joinOk.classList.add('on');
+  joinOk.classList.add('okbox--done');
+
+  const icon = document.createElement('span');
+  icon.classList.add('okbox__ic');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = '✓';
+
+  const title = document.createElement('b');
+  title.classList.add('okbox__t');
+  title.textContent = '入驻意向已提交';
+
+  const detail = document.createElement('span');
+  detail.classList.add('okbox__d');
+  const who = contact || '您';
+  detail.textContent = orgName
+    ? `「${orgName}」我们将在 2 个工作日内与 ${who} 联系。`
+    : `我们将在 2 个工作日内与 ${who} 联系。`;
+
+  joinOk.append(icon, title, detail);
+}
+
+/**
+ * 让提示面板与右栏「OPC 入驻要求」卡片顶部看齐、等高（内容因此上下居中）。
+ *
+ * 只在两栏并排时等高：≤1080px 两栏堆叠（见 main.css 的 .split 断点），
+ * 此时提示面板在卡片上方，不该被撑成空壳。卡片高度会随字体加载变化，
+ * 所以用 ResizeObserver 跟着重算；返回清理函数，由 effect 的 cleanup 回收。
+ */
+function alignJoinPanel(joinOk: HTMLElement): () => void {
+  const split = joinOk.closest('.split');
+  if (!split) return () => {};
+  split.classList.add('join-done');
+  const reqCard = split.querySelector<HTMLElement>('.jblk');
+  if (!reqCard) return () => {};
+  const sync = () => {
+    const sideBySide = window.matchMedia('(min-width: 1081px)').matches;
+    joinOk.style.minHeight = sideBySide
+      ? `${Math.round(reqCard.getBoundingClientRect().height)}px`
+      : '';
+  };
+  sync();
+  const observer = new ResizeObserver(sync);
+  observer.observe(reqCard);
+  // 字体加载完卡片高度会变，再对齐一次
+  document.fonts?.ready.then(sync).catch(() => {});
+  return () => observer.disconnect();
 }
 
 export default function ReferenceInteractions({ route }: { route: string }) {
@@ -369,9 +437,113 @@ export default function ReferenceInteractions({ route }: { route: string }) {
     /* ---------- 入驻意向表：校验 + 提交后台 ---------- */
     const joinForm = document.getElementById('joinForm') as HTMLFormElement | null;
     const joinOk = document.getElementById('joinOk');
+    // 提交成功后提示面板要贴着右栏卡片走，尺寸观察器得在 effect 卸载时回收
+    let disposeJoinPanel: (() => void) | null = null;
     if (joinForm) {
       const fieldOf = (el: Element): HTMLElement | null =>
         (el.closest('.field') as HTMLElement | null) ?? (el.closest('.checks') as HTMLElement | null);
+
+      /* ---------- 项目介绍资料（选填附件）：选文件即上传，提交时只带票据 ----------
+       * 字段是编译期注入的（build-opc-reference.mjs 的 appendJoinAttachmentField），
+       * 状态全部用类表达（样式在 extension.css）：
+       *   jfile--busy 上传中（显示进度条）· jfile--done 已上传 · bad 校验 / 上传失败。
+       * 三条不变量（提交处理依赖）：
+       *   attachmentToken  已上传成功的票据；没选 / 已移除 = ''
+       *   attachmentBusy   正在上传 → 不许提交
+       *   attachmentBroken 选了文件但没传成 → 不处理就不许提交（不能悄悄丢掉用户要附的资料） */
+      const fileField = document.getElementById('joinFileField');
+      const fileInput = document.getElementById('joinFileInput') as HTMLInputElement | null;
+      const fileName = document.getElementById('joinFileName');
+      const fileMsg = document.getElementById('joinFileMsg');
+      const fileRemove = document.getElementById('joinFileRemove');
+      const fileFill = fileField?.querySelector<HTMLElement>('.jfile__fill') ?? null;
+
+      let attachmentToken = '';
+      let attachmentBusy = false;
+      let attachmentBroken = false;
+      /** 每次选文件 / 移除递增；上一笔上传的迟到回调凭它作废 */
+      let attachmentRun = 0;
+      let attachmentAbort: AbortController | null = null;
+
+      const setFileState = (state: 'idle' | 'busy' | 'done' | 'bad', text: string) => {
+        fileField?.classList.toggle('jfile--busy', state === 'busy');
+        fileField?.classList.toggle('jfile--done', state === 'done');
+        fileField?.classList.toggle('bad', state === 'bad');
+        if (fileMsg) fileMsg.textContent = text;
+      };
+
+      /** 清空附件：中止在传的那笔、丢弃票据、回到未选文件的样子 */
+      const resetAttachment = () => {
+        attachmentRun += 1;
+        attachmentAbort?.abort();
+        attachmentAbort = null;
+        attachmentToken = '';
+        attachmentBusy = false;
+        attachmentBroken = false;
+        if (fileInput) fileInput.value = '';
+        if (fileName) fileName.textContent = '点击选择文件';
+        if (fileFill) fileFill.style.width = '0%';
+        setFileState('idle', '');
+      };
+
+      const startAttachmentUpload = async (file: File) => {
+        if (fileName) fileName.textContent = file.name;
+
+        // 预检（格式 / 大小）不过就不发请求：直接标红，必须换文件或移除后才能提交
+        const problem = leadAttachmentError(file.name, file.size);
+        if (problem) {
+          attachmentRun += 1;
+          attachmentAbort?.abort();
+          attachmentAbort = null;
+          attachmentToken = '';
+          attachmentBusy = false;
+          attachmentBroken = true;
+          if (fileFill) fileFill.style.width = '0%';
+          setFileState('bad', problem);
+          return;
+        }
+
+        // 换了文件：上一笔还在传的作废
+        attachmentAbort?.abort();
+        const abort = new AbortController();
+        attachmentAbort = abort;
+        const run = ++attachmentRun;
+        attachmentToken = '';
+        attachmentBroken = false;
+        attachmentBusy = true;
+        if (fileFill) fileFill.style.width = '0%';
+        setFileState('busy', `上传中：${file.name}`);
+
+        try {
+          const uploaded = await uploadLeadAttachment(file, {
+            signal: abort.signal,
+            onProgress: (ratio) => {
+              if (run === attachmentRun && fileFill) fileFill.style.width = `${Math.round(ratio * 100)}%`;
+            },
+          });
+          // 上传期间用户换了文件 / 点了移除：这一笔已作废
+          if (run !== attachmentRun) return;
+          attachmentToken = uploaded.token;
+          attachmentBusy = false;
+          if (fileFill) fileFill.style.width = '100%';
+          if (fileName) fileName.textContent = uploaded.name;
+          setFileState('done', `已上传：${uploaded.name}（${formatAttachmentSize(uploaded.size)}）`);
+        } catch (error) {
+          if (run !== attachmentRun || error instanceof LeadAttachmentAbortError) return;
+          attachmentBusy = false;
+          attachmentBroken = true;
+          if (fileFill) fileFill.style.width = '0%';
+          setFileState('bad', error instanceof Error ? error.message : '上传失败，请重试');
+        }
+      };
+
+      if (fileInput) {
+        fileInput.addEventListener('change', () => {
+          const file = fileInput.files?.[0];
+          if (file) void startAttachmentUpload(file);
+        });
+      }
+      fileRemove?.addEventListener('click', resetAttachment);
 
       joinForm.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -395,6 +567,17 @@ export default function ReferenceInteractions({ route }: { route: string }) {
         }
         if (bad) return;
 
+        // 附件没就绪就不提交：还在传、或选了却没传成——提交出去等于悄悄丢掉用户要附的资料
+        if (attachmentBusy) {
+          setFileState('busy', '资料还在上传中，请等上传完成后再提交');
+          fileField?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        if (attachmentBroken) {
+          fileField?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+
         const needs = picked(joinForm, 'need');
         const payload = buildApplyLeadPayload({
           type: valueOf(joinForm, 'type'),
@@ -405,6 +588,8 @@ export default function ReferenceInteractions({ route }: { route: string }) {
           tel: valueOf(joinForm, 'tel'),
           track: valueOf(joinForm, 'track'),
           intro: valueOf(joinForm, 'intro'),
+          // 空串 = 没选附件；映射层不会把它放进载荷
+          attachmentToken,
           agree: joinForm.querySelector<HTMLInputElement>('[name="agree"]')?.checked === true,
         });
 
@@ -419,12 +604,29 @@ export default function ReferenceInteractions({ route }: { route: string }) {
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify(payload),
           });
-          const result = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string };
-          if (!response.ok || !result.ok) throw new Error(result.message || '提交失败');
+          const result = (await response.json().catch(() => ({}))) as {
+            ok?: boolean;
+            message?: string;
+            errors?: { attachmentToken?: string };
+          };
+          if (!response.ok || !result.ok) {
+            // 票据失效（页面开太久 / 文件已被清理）：把用户带回上传字段重新处理，
+            // 而不是只在结果框里报一句、让同一个失效票据反复提交
+            const attachmentError = result.errors?.attachmentToken;
+            if (attachmentError) {
+              attachmentToken = '';
+              attachmentBroken = true;
+              setFileState('bad', attachmentError);
+              fileField?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            throw new Error(result.message || '提交失败');
+          }
           joinForm.style.display = 'none';
           if (joinOk) {
-            joinOk.classList.add('on');
-            joinOk.textContent = `✓ 已提交：${payload.orgName || ''}　我们将在 1 个工作日内与 ${payload.name || '您'} 联系。`;
+            // 提示面板：与右栏「OPC 入驻要求」卡片看齐、内容上下居中
+            showJoinSuccess(joinOk, payload.orgName, payload.name);
+            disposeJoinPanel?.();
+            disposeJoinPanel = alignJoinPanel(joinOk);
             joinOk.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
         } catch (error) {
@@ -449,6 +651,7 @@ export default function ReferenceInteractions({ route }: { route: string }) {
     const cleanupHero = mountHeroCarousel(document);
     return () => {
       window.removeEventListener('hashchange', applySdHash);
+      disposeJoinPanel?.();
       cleanupHero();
     };
   }, [route]);

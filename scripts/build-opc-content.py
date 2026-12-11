@@ -168,7 +168,9 @@ SITE_URL = "https://www.jizhiai.net.cn"
 SITE_DOMAIN = "www.jizhiai.net.cn"
 # 2026-10-23 文案菜单对齐契约 §2.Req3：地址口径收敛为「北京丰台大红门」。
 SITE_ADDRESS = "北京市丰台区集美家居大红门店3号厅2层 集智OPC社区"
-SITE_PHONE = "400-006-5858"
+# 2026-12-10 业务方要求撤下原 400 号码（待换新号）→ 置空。
+# 空值 = **不注入电话条目**（页脚与关于页只保留邮箱）；新号码确定后只改这一行。
+SITE_PHONE = ""
 SITE_EMAIL = "developer@jimei.com.cn"
 
 # 原运营方（同橙）的联系信息。这些值出现在页脚「联系我们」与备案行里，
@@ -455,8 +457,8 @@ def _clone_with(node, icon=None, title=None, value=None, href=None):
 def inject_site_contact(tree):
     """把本站的电话与邮箱写进联系位（原运营方的对应项已整项删除）。
 
-    业务方 2026-10-22 提供：
-      电话 400-006-5858 / 邮箱 developer@jimei.com.cn
+    业务方 2026-10-22 提供邮箱 developer@jimei.com.cn；
+      原电话 400-006-5858 于 2026-12-10 撤下待换新号 → SITE_PHONE 置空，电话条目不再注入。
     备案号：2026-11-10 业务方提供 `京ICP备2023030613号`（2026-11-13 更新为 `京ICP备2023030613号-16`；此前未提供时一律不渲染）；
     原运营方的「苏ICP备2026012874号」始终删除，不顶替、不编造。
 
@@ -473,13 +475,17 @@ def inject_site_contact(tree):
         if ul is None:
             continue
         rows = [n for n in walk(ul) if n.tag == "li"]
-        if any(SITE_PHONE in row.text for row in rows):
+        # 幂等判重：已注入过本站联系信息就不重复注入。
+        # 电话为空时按邮箱判重（否则 SITE_PHONE="" 会恒真，把邮箱一起挡掉）。
+        if any(SITE_EMAIL in row.text for row in rows):
+            continue
+        if SITE_PHONE and any(SITE_PHONE in row.text for row in rows):
             continue
         # 纯文本条目（地址那条）当电话模板，带 <a> 的条目（域名那条）当邮箱模板
         plain = next((r for r in rows if not any(n.tag == "a" for n in walk(r))), None)
         linked = next((r for r in rows if any(n.tag == "a" for n in walk(r))), None)
         additions = []
-        if plain is not None:
+        if plain is not None and SITE_PHONE:
             additions.append(_clone_with(plain, icon="fas fa-phone", value=f" {SITE_PHONE}"))
         if linked is not None:
             additions.append(
@@ -492,14 +498,18 @@ def inject_site_contact(tree):
     # 关于页「联系我们」：<div class="contact-info"> 里的 .contact-item
     for info in by_class(tree, "contact-info"):
         cards = [n for n in walk(info) if n.tag == "div" and "contact-item" in n.classes]
-        if any(SITE_PHONE in card.text for card in cards):
-            continue
         if not cards:
             continue
-        info.children = list(info.children) + [
-            _clone_with(cards[0], icon="fas fa-phone", title="联系电话", value=SITE_PHONE),
-            _clone_with(cards[0], icon="fas fa-envelope", title="商务邮箱", value=SITE_EMAIL),
-        ]
+        # 幂等判重：已注入过本站邮箱就不重复注入（电话为空时不能拿空串判重）
+        if any(SITE_EMAIL in card.text for card in cards):
+            continue
+        if SITE_PHONE and any(SITE_PHONE in card.text for card in cards):
+            continue
+        additions = []
+        if SITE_PHONE:
+            additions.append(_clone_with(cards[0], icon="fas fa-phone", title="联系电话", value=SITE_PHONE))
+        additions.append(_clone_with(cards[0], icon="fas fa-envelope", title="商务邮箱", value=SITE_EMAIL))
+        info.children = list(info.children) + additions
     return tree
 
 
@@ -624,7 +634,7 @@ def apply_word_about_copy(root):
             lines = ABOUT_COPY["intros"]["v2"].split("\n")
             intro.children = [lines[0], Node("br"), *lines[1:]]
         drive_items = [
-            ("八大赋能", "一体贯通，需求不出社区"),
+            ("六大赋能", "一体贯通，需求不出社区"),
             ("订单流量", "双入口，做完就能卖"),
             ("在场服务", "人才财税法务，后台不出楼"),
         ]
@@ -634,7 +644,7 @@ def apply_word_about_copy(root):
                     node.children = [title]
                 elif "adg-item-desc" in node.classes:
                     node.children = [desc]
-        badge_texts = ["八大赋能体系", "首期 3000+ ㎡ 实体空间", "2026 年 10 月启动运营"]
+        badge_texts = ["六大赋能体系", "首期 3000+ ㎡ 实体空间", "2026 年 10 月启动运营"]
         for badge, text in zip(by_class(about, "ab-item"), badge_texts):
             label = next((n for n in walk(badge) if n.tag == "span" and not n.classes), None)
             if label is not None:
@@ -787,14 +797,15 @@ def apply_about_page(root):
         ]),
     ])
     # Names/links are guarded against config.empowerModules by the content test.
+    # 六大赋能（顺序与 src/lib/site/config.ts 的 empowerModules 逐字一致）：
+    # 供需市场 + 流量赋能 → 供需订单；企服超市 + 资本政策 → 企服资本。
     empower = [
         ("space", "集智空间"), ("agents", "智能体"), ("compute", "算力超市"),
-        ("academy", "集智商学院"), ("enterprise", "企服超市"), ("market", "供需市场"),
-        ("traffic", "流量赋能"), ("capital", "资本政策"),
+        ("market", "供需订单"), ("academy", "集智商学院"), ("capital", "企服资本"),
     ]
     enablers = Node("section", {"class": "opc-about-section opc-about-enablers", "aria-labelledby": "about-enablers-title"}, [
         Node("div", {"class": "container"}, [
-            heading("EIGHT ENABLERS", "八大赋能，一站连接", "about-enablers-title"),
+            heading("SIX ENABLERS", "六大赋能，一站连接", "about-enablers-title"),
             Node("p", {"class": "opc-about-enablers-intro"}, [intro["v3"][1]]),
             Node("ul", {"class": "opc-about-enabler-list"}, [
                 Node("li", {}, [Node("a", {"href": f"/empower/{slug}"}, [

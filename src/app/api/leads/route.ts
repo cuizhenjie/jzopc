@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
+import type { LeadAttachmentRecord } from '@/lib/lead/attachment';
+import { verifyAttachmentToken } from '@/lib/lead/attachment-token';
 import {
   leadSchema,
   validateContact,
@@ -56,11 +58,14 @@ const IDEMPOTENCY_WINDOW_MS = 30 * 60 * 1000;
  *
  * 字段名与 `leads` 表严格一一对应（supabase/migrations/0001_init.sql），
  * test/db-schema-contract.test.ts 会解析这段 insert 校验列名是否存在 —— 不要改写它的形状。
+ *
+ * @param attachment 已验签的附件记录（leads.attachment）；没有附件传 null
  */
 async function insertLead(
   sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
   data: LeadInput,
   idempotencyKey: string | null,
+  attachment: LeadAttachmentRecord | null,
 ) {
   return sb.from('leads').insert({
     lead_type: data.leadType,
@@ -77,7 +82,20 @@ async function insertLead(
     source_ref: data.sourceRef || null,
     idempotency_key: idempotencyKey,
     form_payload: data.formPayload ?? null,
+    attachment: attachment,
   });
+}
+
+/** 带了票据但验不过（伪造 / 过期）时的口径：拒收并指回上传字段。 */
+const ATTACHMENT_INVALID_MESSAGE = '附件已失效，请重新上传或移除附件后再提交';
+
+/**
+ * 附件票据 → 入库记录。没带票据 = 没有附件（null）；
+ * 带了但验不过 = 'invalid'，调用方必须拒收——不能当作「没附件」放行，那等于静默丢附件。
+ */
+function resolveLeadAttachment(token: string | undefined): LeadAttachmentRecord | null | 'invalid' {
+  if (!token) return null;
+  return verifyAttachmentToken(token) ?? 'invalid';
 }
 
 export async function POST(req: Request) {
@@ -151,12 +169,26 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, message: '提交成功（本地开发模式，未连接数据库）' });
   }
 
-  const { error } = await insertLead(sb, data, data.idempotencyKey || null);
+  // 附件票据验签：元数据（key / 文件名 / 大小 / 类型）只从验过签的票据里取，不信请求体。
+  // 必须在落库之前、无库兜底之后——本地无库模式签不出票据，走不到这里。
+  const attachment = resolveLeadAttachment(data.attachmentToken);
+  if (attachment === 'invalid') {
+    return NextResponse.json(
+      {
+        ok: false,
+        message: ATTACHMENT_INVALID_MESSAGE,
+        errors: { attachmentToken: ATTACHMENT_INVALID_MESSAGE },
+      },
+      { status: 400 },
+    );
+  }
+
+  const { error } = await insertLead(sb, data, data.idempotencyKey || null, attachment);
 
   if (error) {
     // 幂等键冲突 = 同一把键被用过：按「窗口内重复 / 窗口外过期」分别处理
     if (error.code === '23505') {
-      return handleIdempotencyConflict(sb, data);
+      return handleIdempotencyConflict(sb, data, attachment);
     }
     console.error('[lead:insert-failed]', error);
     return NextResponse.json(
@@ -166,7 +198,7 @@ export async function POST(req: Request) {
   }
 
   // 通知失败不回滚入库
-  void notify(data);
+  void notify({ ...data, attachmentName: attachment?.name });
 
   return NextResponse.json({ ok: true, message: '提交成功' });
 }
@@ -181,6 +213,7 @@ export async function POST(req: Request) {
 async function handleIdempotencyConflict(
   sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
   data: LeadInput,
+  attachment: LeadAttachmentRecord | null,
 ): Promise<NextResponse> {
   const key = data.idempotencyKey;
   if (!key) {
@@ -222,7 +255,7 @@ async function handleIdempotencyConflict(
   // 窗口外 = 键已过期：用户是重新提交，换一把新键独立落库
   // （老记录保留 —— 它是一条真实的历史线索，不能被覆盖或删除）
   const nextKey = `${key.slice(0, 60)}#${Date.now().toString(36)}`;
-  const { error: retryError } = await insertLead(sb, data, nextKey);
+  const { error: retryError } = await insertLead(sb, data, nextKey, attachment);
 
   if (retryError) {
     console.error('[lead:insert-retry-failed]', retryError);
@@ -233,7 +266,7 @@ async function handleIdempotencyConflict(
   }
 
   // 通知失败不回滚入库
-  void notify(data);
+  void notify({ ...data, attachmentName: attachment?.name });
 
   return NextResponse.json({ ok: true, message: '提交成功' });
 }

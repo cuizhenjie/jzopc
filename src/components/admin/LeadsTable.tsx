@@ -17,6 +17,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/admin/ui/textarea';
 import { useConfirm } from '@/components/admin/ui/confirm';
 import { fmtDate } from './crud/ui';
+import { formatAttachmentSize, parseLeadAttachment } from '@/lib/lead/attachment';
+
+/**
+ * 线索详情里的「介绍资料」单元格：有附件给下载入口，否则占位。
+ * 附件在私有桶，只能经后台鉴权的下载接口取回；记录形态不合法按「没有附件」展示。
+ */
+function LeadAttachmentCell({ row }: { row: AdminLeadRow }) {
+  const file = parseLeadAttachment(row.attachment);
+  if (!file) return <>—</>;
+  return (
+    <Button asChild size="sm" variant="outline" className="h-auto max-w-full whitespace-normal py-1 text-left font-normal">
+      <a href={`/api/admin/leads/${row.id}/attachment`}>
+        下载 {file.name} · {formatAttachmentSize(file.size)}
+      </a>
+    </Button>
+  );
+}
 
 export default function LeadsTable({ rows }: { rows: AdminLeadRow[] }) {
   const router = useRouter();
@@ -227,6 +244,12 @@ export default function LeadsTable({ rows }: { rows: AdminLeadRow[] }) {
                           <div className="flex gap-3">
                             <dt className="w-20 shrink-0 align-top text-muted-foreground">留言</dt>
                             <dd className="whitespace-pre-wrap leading-relaxed text-[var(--color-ink-2)]">{r.message ?? '—'}</dd>
+                          </div>
+                          <div className="flex gap-3">
+                            <dt className="w-20 shrink-0 align-top text-muted-foreground">介绍资料</dt>
+                            <dd className="min-w-0 break-all text-[var(--color-ink-2)]">
+                              <LeadAttachmentCell row={r} />
+                            </dd>
                           </div>
                           <div className="flex gap-3">
                             <dt className="w-20 shrink-0 text-muted-foreground">更新时间</dt>

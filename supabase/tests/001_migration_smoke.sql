@@ -175,6 +175,14 @@ select pg_temp.assert_true(
       and column_name='body_md') = 0
 );
 
+-- 6c. 迁移 0012 的线索附件列：jsonb、可空、无默认值（旧线索与旧代码不受影响）
+select pg_temp.assert_true(
+  'leads.attachment 列存在、为 jsonb 且可空（入驻意向表「项目介绍资料」）',
+  (select count(*) from information_schema.columns
+    where table_schema='public' and table_name='leads'
+      and column_name='attachment' and data_type='jsonb' and is_nullable='YES') = 1
+);
+
 -- 7. 幂等键的部分唯一索引存在（route.ts 靠 23505 判重复提交）
 select pg_temp.assert_true(
   'leads.idempotency_key 存在部分唯一索引',
@@ -355,6 +363,30 @@ begin
   raise notice '[PASS] service_role 可写入并读回 leads';
 end $$;
 
+-- 迁移 0012：线索附件列（/apply 入驻意向表「项目介绍资料」）随线索落库并原样读回；
+-- 不带附件的线索（旧行为）该列为 null。本库没有 storage schema，建桶分支由迁移自行跳过。
+do $$
+declare rec jsonb; no_file bigint;
+begin
+  perform set_config('role', 'service_role', true);
+  insert into leads (lead_type,name,contact_type,contact,source_page,attachment)
+    values ('apply','附件测试','phone','13800000007','/apply',
+            '{"key":"attachments/2026/11/3f2504e0-4f89-4d6f-9a1b-2c3d4e5f6a7b.pdf","name":"项目介绍.pdf","size":1024,"contentType":"application/pdf"}'::jsonb);
+  select attachment into rec from leads where contact='13800000007';
+  select count(*) into no_file from leads where name='服务端写入' and attachment is null;
+  perform set_config('role', 'postgres', true);
+
+  if rec->>'name' is distinct from '项目介绍.pdf' or (rec->>'size')::int <> 1024 then
+    raise exception '[FAIL] 0012 leads.attachment 未按 jsonb 原样读回';
+  end if;
+  raise notice '[PASS] 0012 leads.attachment 可写入并按 jsonb 读回';
+
+  if no_file <> 1 then
+    raise exception '[FAIL] 0012 不带附件的线索 attachment 应为 null';
+  end if;
+  raise notice '[PASS] 0012 不带附件的线索 attachment 为 null（旧线索不受影响）';
+end $$;
+
 -- 幂等：同一 idempotency_key 重复插入必须报唯一冲突（route.ts 据此按 23505 判成功）
 select pg_temp.assert_raises(
   '重复 idempotency_key 被唯一索引拒绝（对应 route.ts 的 23505 分支）',
@@ -405,15 +437,15 @@ begin
   raise notice '[PASS] updated_at 触发器自动维护（当前 %）', t;
 end $$;
 
--- ── 迁移 0005：管理后台模块种子（empower_modules / site_stats）─────────────
+-- ── 全量迁移后的模块种子：0005 初始化，0011 收敛为六大赋能 ────────────────
 do $$
 declare n int;
 begin
   select count(*) into n from empower_modules where published;
-  if n < 8 then
-    raise exception '[FAIL] 0005 种子后已发布赋能模块应 ≥ 8，实际 %', n;
+  if n <> 6 then
+    raise exception '[FAIL] 全量迁移后已发布赋能模块应为 6，实际 %', n;
   end if;
-  raise notice '[PASS] 0005 赋能模块种子（已发布 % 条）', n;
+  raise notice '[PASS] 0011 六大赋能最终状态（已发布 % 条）', n;
 
   select count(*) into n from site_stats;
   if n < 4 then
@@ -429,7 +461,7 @@ begin
 end $$;
 
 -- 清理测试数据（让脚本可重复执行）
-delete from leads where name in ('服务端写入','空键1','空键2','幂等','幂等2','越权','测试');
+delete from leads where name in ('服务端写入','空键1','空键2','幂等','幂等2','越权','测试','附件测试');
 delete from agents where slug in ('test-agent-pub','test-agent-hid');
 delete from news_posts where slug in ('test-published','test-draft');
 delete from site_stats where key = 'agents';

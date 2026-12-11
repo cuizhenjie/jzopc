@@ -16,7 +16,7 @@ test('banner reorder validates a bounded integer and writes only the requested s
 const expectedStats = [
   { key: 'agents', value: 3000, suffix: '+ m²', label: '首期空间', sort_order: 1 },
   { key: 'creators', value: 5, suffix: '+ 月', label: '工位免租期', sort_order: 2 },
-  { key: 'courses', value: 8, suffix: '+', label: '赋能体系', sort_order: 3 },
+  { key: 'courses', value: 6, suffix: '+', label: '赋能体系', sort_order: 3 },
   { key: 'partners', value: 40, suffix: '+ 年', label: '集团产业积累', sort_order: 4 },
 ];
 async function runStats(after: typeof expectedStats) {

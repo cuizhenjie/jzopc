@@ -166,6 +166,7 @@ describe('CSV 导出', () => {
         note: null,
         idempotency_key: null,
         form_payload: null,
+        attachment: null,
         created_at: '2026-10-22T00:00:00Z',
         updated_at: '2026-10-22T00:00:00Z',
       },
