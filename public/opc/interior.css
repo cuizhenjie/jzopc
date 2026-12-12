@@ -1,0 +1,246 @@
+/* 公开站内页。复用快照的标题与动态区块，题图只做衬景。 */
+.opc-site .pagehead {
+  --cover: url('/images/community/offices.jpg');
+  position: relative;
+  isolation: isolate;
+  margin-top: var(--nav-h);
+  padding: clamp(52px, 5vw, 78px) 0;
+  border: 0;
+  background: var(--ink);
+  color: white;
+  text-align: left;
+}
+.opc-site .pagehead::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 31%;
+  z-index: -1;
+  background: var(--cover) center 52% / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / .25) 32%, black 88%);
+}
+@supports not (mask-image: linear-gradient(black, transparent)) {
+  .opc-site .pagehead::before { inset: 0; opacity: .2; }
+}
+.opc-site[data-route="/about"] .pagehead { --cover: url('/images/community/corridor.jpg'); }
+.opc-site[data-route="/health"] .pagehead { --cover: url('/opc/reference/img/health-base.jpg'); }
+.opc-site[data-route="/academy"] .pagehead,
+.opc-site[data-route="/empower/academy"] .pagehead { --cover: url('/images/community/forum.jpg'); }
+.opc-site[data-route="/growth"] .pagehead { --cover: url('/opc/reference/img/growth-class-2.jpg'); }
+.opc-site[data-route="/news"] .pagehead { --cover: url('/opc/reference/img/hero-banner-2.jpg'); }
+.opc-site[data-route="/empower"] .pagehead,
+.opc-site[data-route="/agreement"] .pagehead { --cover: url('/images/community/lobby.jpg'); }
+.opc-site[data-route="/agent"] .pagehead,
+.opc-site[data-route="/empower/agents"] .pagehead,
+.opc-site[data-route="/apply"] .pagehead,
+.opc-site[data-route="/empower/space"] .pagehead { --cover: url('/images/community/desks.jpg'); }
+
+.opc-site .pagehead h1 {
+  max-width: 62%;
+  color: inherit;
+  font-size: clamp(34px, 3.75vw, 58px);
+  font-weight: 650;
+  line-height: 1.22;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.opc-site .pagehead .lead {
+  max-width: min(58%, 620px);
+  margin: 18px 0 0;
+  color: var(--line);
+  font-size: 16px;
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+.opc-site .pagehead .eyebrow { color: var(--mint); }
+.opc-site .pagehead .eyebrow::before { background: currentColor; }
+.opc-site .pagehead .kpis {
+  width: min(600px, 64%);
+  margin: 36px 0 0;
+  padding-top: 22px;
+  border-top: 1px solid rgb(255 255 255 / .23);
+  justify-content: space-between;
+  gap: 18px;
+}
+.opc-site .pagehead .kpis div b { color: white; font-weight: 600; font-size: clamp(22px, 2vw, 30px); line-height: 1.3; }
+.opc-site .pagehead .kpis div span { color: var(--line); font-size: 13px; font-weight: 450; }
+.opc-site .pagehead .phead-acts { justify-content: flex-start; }
+.opc-site .pagehead .btn--primary { background: var(--mint); color: var(--ink); }
+.opc-site .pagehead .btn--line { background: rgb(15 27 46 / .38); border-color: rgb(255 255 255 / .6); color: white; }
+.opc-site .pagehead .btn:hover { background: white; color: var(--ink); }
+.opc-site[data-route="/growth"] .pagehead h1 { max-width: 10em; text-wrap: wrap; }
+.opc-site[data-route="/market"] .pagehead h1 { max-width: 15em; font-size: clamp(32px, 3.2vw, 50px); }
+.opc-site[data-route="/health"] .pagehead { padding-block: clamp(66px, 7vw, 110px); }
+
+/* 统一内容起始线，区分静态信息与可点击项目。 */
+.opc-site:not([data-route="/"]) .shead {
+  max-width: none;
+  margin-inline: 0;
+  text-align: left;
+}
+.opc-site:not([data-route="/"]) .shead .sub { margin-inline: 0; max-width: 52em; }
+.opc-site:not([data-route="/"]) .shead .eyebrow::after { content: none; }
+.opc-site:not([data-route="/"]) :is(div.card, .hitem, .ac-fl, .jfl, .base, .partner-wall__i):hover {
+  box-shadow: none;
+  transform: none;
+}
+.opc-site:not([data-route="/"]) .card__no,
+.opc-site .hitem .no, .opc-site .ac-fl__d, .opc-site .jfl__d {
+  display: block;
+  width: auto;
+  height: auto;
+  margin-bottom: 14px;
+  color: var(--btn);
+  background: transparent;
+  font-size: 17px !important; /* 快照的编号有逐项内联字号 */
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}
+.opc-site .hitem h3 { margin-top: 0; }
+.opc-site :is(.hitem, .ptile, .ac-crs__i, .ac-fl, .jfl) p { font-size: 14px; line-height: 1.8; }
+.opc-site :is(.ac-fl, .jfl, .hitem) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 20px 8px 8px 0;
+}
+.opc-site .ac-crs__bd h3 { font-size: 19px; color: var(--ink); }
+.opc-site .ac-crs__bd { gap: 12px; padding: 20px 22px 24px; }
+.opc-site .ab-cap { text-align: left; color: var(--gray); margin-top: 12px; }
+.opc-site[data-route="/about"] #drivers { padding-top: 0; }
+.opc-site[data-route="/about"] #intro .pcard { aspect-ratio: 16 / 9 !important; }
+.opc-site .legal { color: var(--gray); }
+.opc-site .gw-motto { margin: 0; padding: 42px 0; background: var(--ink); text-align: left; color: white; }
+.opc-site .gw-motto p { font-size: clamp(22px, 2vw, 32px); letter-spacing: -.02em; }
+.opc-site .gw-motto ul { display: flex; flex-wrap: wrap; gap: 10px 42px; margin-top: 18px; }
+.opc-site .gw-motto li { color: var(--line); font-size: 15px; font-weight: 400; }
+.opc-site .gw-motto b { color: var(--mint); margin-right: 12px; }
+
+/* 六项服务按顺序铺开，避免原来的箭头单独换行。 */
+.opc-site[data-route="/empower"] .pagehead { padding-bottom: clamp(52px, 5vw, 78px) !important; }
+.opc-site[data-route="/empower"] .pagehead + .sec { padding-block: 0; background: var(--bg); }
+.opc-site[data-route="/empower"] .chain {
+  padding: 22px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  justify-content: space-between;
+}
+.opc-site[data-route="/empower"] .chain__lb { display: none; }
+.opc-site[data-route="/empower"] .chain__it { padding: 0; border: 0; background: none; color: var(--ink); font-size: 15px; }
+.opc-site[data-route="/empower"] .chain__ar { color: var(--btn); font-weight: 400; }
+.opc-site[data-route="/empower"] .split { padding-block: clamp(40px, 5vw, 78px); }
+.opc-site[data-route="/empower"] .split:first-child { padding-top: 24px; }
+.opc-site[data-route="/empower"] .split:last-child { padding-bottom: 0; }
+.opc-site .split__txt > span:first-child {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: var(--btn) !important;
+  font-size: 24px !important;
+  font-weight: 500 !important;
+}
+.opc-site .split__txt .card__en { font-size: 12px; color: var(--gray); }
+.opc-site .split__card .card { border: 0; background: var(--bg); }
+.opc-site .split__card .card__ico { margin: 0; background: transparent; width: 24px; height: 24px; }
+
+/* 入驻意向、供需发布及公约 */
+.opc-site:is([data-route="/apply"], [data-route="/agent"], [data-route="/news"]) .pagehead + .sec { padding-top: clamp(32px, 4vw, 56px); }
+.opc-site .join-split { align-items: start; }
+.opc-site .join-split > *, .opc-site .frow > * { min-width: 0; }
+.opc-site .split .jblk__t { font-size: 23px; color: var(--ink); margin-top: 0; }
+.opc-site .form, .opc-site .jblk { box-shadow: none; }
+.opc-site .jblk { background: var(--bg); border-color: transparent; }
+.opc-site .jben b { background: none; padding-left: 0; }
+.opc-site .jreq i { padding: 3px 0; line-height: 1.5; background: transparent; font-size: 13px; }
+.opc-site[data-route="/agreement"] .sec .wrap { max-width: 960px; }
+.opc-site[data-route="/agreement"] .jreq li { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.opc-site .form .field label { font-weight: 600; }
+.opc-site .form .field .agree-check { display: flex; margin: 0; font-weight: 400; }
+.opc-site .agree-check a { color: var(--btn); text-decoration: underline; text-underline-offset: 3px; }
+.opc-site .form .field :is(input:not([type="file"]), select, textarea), .opc-site .field .msel__opt { border-radius: 8px; }
+.opc-site .field :is(input, textarea)::placeholder { color: var(--gray); opacity: 1; }
+.opc-site .form .field .err, .opc-site .form .field label i { color: var(--color-destructive); }
+.opc-site .formnote, .opc-site .sdacts__hint { color: var(--gray); }
+.opc-site #joinForm h2 + p, .opc-site[data-route="/health"] #group .numlist + p { color: var(--gray) !important; }
+.opc-site .sdtabs__b.on { background: var(--btn); box-shadow: none; }
+.opc-site #publish .shead { max-width: 880px; margin-inline: auto; }
+
+/* 可筛选目录与文章正文 */
+.opc-site button.chip { height: 40px; gap: 6px; }
+.opc-site button.chip.on { border-color: var(--ink); background: var(--ink); }
+.opc-site .searchbar { border-radius: 10px; max-width: 720px; box-shadow: none; }
+.opc-site .searchbar input { min-width: 0; font-size: 16px; }
+.opc-site .acard { min-width: 0; border-radius: var(--r); padding: 22px; overflow-wrap: anywhere; }
+.opc-site .acard__nm { font-size: 16px; }
+.opc-site .acard__url { font-size: 12px; color: var(--gray); }
+.opc-site .acard p { font-size: 14px; }
+.opc-site[data-route="/news"] .wrap-sm { max-width: var(--max) !important; }
+.opc-site .nnotice { background: var(--bg); border: 0; border-radius: 8px; }
+.opc-site .newslist { gap: 0; }
+.opc-site .newslist .nitem { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); box-shadow: none; }
+.opc-site .nitem__hd { padding: 28px 0; gap: clamp(18px, 2.5vw, 40px); }
+.opc-site .nitem__date { width: auto; min-width: 74px; padding: 0; border: 0; text-align: left; }
+.opc-site .nitem__date b { font-size: 32px; font-weight: 500; color: var(--ink); }
+.opc-site .nitem__date span { white-space: nowrap; font-size: 13px; color: var(--gray); }
+.opc-site .nitem__ph { width: clamp(144px, 16vw, 245px); height: auto; aspect-ratio: 16 / 10; }
+.opc-site .nitem__bd h3 { font-size: clamp(18px, 1.6vw, 23px); line-height: 1.45; }
+.opc-site .nitem__bd p { margin-top: 8px; font-size: 14px; }
+.opc-site .nitem__hd:hover h3 { color: var(--btn); }
+.opc-site .news-detail { border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.opc-site[data-route="/newsdetail"] .sec { background: white; padding-top: calc(var(--nav-h) + clamp(42px, 5vw, 76px)); }
+.opc-site .news-detail__body { font-size: 17px; }
+.opc-site .news-detail__title { color: var(--ink); text-wrap: pretty; }
+
+@media (max-width: 1080px) {
+  .opc-site[data-route="/empower"] .split { gap: 24px; }
+  .opc-site .split__txt { order: 0 !important; }
+  .opc-site .pagehead::before {
+    inset-inline-start: 18%;
+    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / .28) 54%, black 95%);
+  }
+  .opc-site .pagehead .lead { max-width: 60%; }
+  .opc-site .pagehead .kpis { width: min(66%, 540px); }
+  .opc-site[data-route="/market"] .pagehead h1 { max-width: 8em; }
+}
+@media (max-width: 760px) {
+  .opc-site .pagehead { padding-block: 42px; }
+  .opc-site .pagehead::before {
+    inset: 0;
+    background-position: 65% center;
+    mask-image: linear-gradient(105deg, rgb(0 0 0 / .12), rgb(0 0 0 / .28) 64%, rgb(0 0 0 / .45));
+  }
+  .opc-site .pagehead h1 { max-width: none; font-size: clamp(28px, 7.8vw, 38px); }
+  .opc-site .pagehead .lead { max-width: 34em; font-size: 15px; margin-top: 14px; text-wrap: balance; }
+  .opc-site[data-route="/market"] .pagehead .lead { white-space: normal !important; }
+  .opc-site[data-route="/market"] .pagehead + .sec h2 { max-width: 10.5em; text-wrap: wrap; }
+  .opc-site .pagehead .kpis { width: auto; gap: 16px; margin: 24px 0 0; padding-top: 18px; }
+  .opc-site[data-route="/agent"] .kpis { grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; }
+  .opc-site[data-route="/agent"] .kpis div span { font-size: 12px; text-wrap: balance; }
+  .opc-site:is([data-route="/apply"], [data-route="/academy"], [data-route="/agent"]) .pagehead h1 { font-size: clamp(22px, 6.9vw, 36px); }
+  .opc-site[data-route="/growth"] .pagehead h1 { font-size: clamp(26px, 7.8vw, 38px); }
+  .opc-site[data-route="/empower"] .chain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .opc-site[data-route="/empower"] .chain__it { justify-content: center; }
+  .opc-site[data-route="/empower"] .chain__ar { display: none; }
+  .opc-site .sdf, .opc-site .jblk { padding: 22px 18px; }
+  .opc-site:is([data-route="/apply"], [data-route="/market"]) .totop { width: 38px; height: 38px; right: 4px; }
+  .opc-site .field :is(input:not([type="file"]), select, textarea) { font-size: 16px; }
+  .opc-site .filters { gap: 7px; }
+  .opc-site button.chip { padding: 0 12px; font-size: 13px; }
+  .opc-site .nitem__hd { align-items: flex-start; gap: 16px; padding: 24px 0; }
+  .opc-site .nitem__date { min-width: 54px; }
+  .opc-site .nitem__date b { font-size: 25px; }
+  .opc-site .nitem__date span { font-size: 12px; }
+  .opc-site .nitem__more { display: none; }
+  .opc-site .nitem__bd h3 { font-size: 17px; }
+  .opc-site .news-detail__body { font-size: 16px; }
+}
+@media (max-width: 720px) {
+  .opc-site .form .frow { row-gap: 0; }
+}
+@media (max-width: 400px) {
+  .opc-site .pagehead .phead-acts { gap: 8px; }
+  .opc-site .pagehead .phead-acts .btn { padding: 0 14px; font-size: 14px; }
+  .opc-site[data-route="/news"] button.chip { padding-inline: 8px; font-size: 12px; }
+}

@@ -204,11 +204,9 @@ export default function HomeBannersManager({ rows }: { rows: AdminHomeBannerRow[
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-600 ring-1 ring-red-100">{error}</p>}
 
       <fieldset disabled={globalBusy} className="min-w-0 space-y-5">
-      {rows.length === 0 && (
-        <Card className="px-5 py-10 text-center text-[13px] text-muted-foreground">
-          还没有 Banner。在下方添加第一张，发布后首页首屏就会换成这张图。
-        </Card>
-      )}
+      <p className="mb-4 text-[13px] text-muted-foreground">
+        已发布的图片按顺序展示在首页空间导览的五张实拍图之后。替代文本也用作图片标题。
+      </p>
 
       {rows.map((row, index) => {
         const draft = drafts[row.id] ?? toDraft(row);

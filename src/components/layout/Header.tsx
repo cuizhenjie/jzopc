@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { navigationMatchesPath, publicNavigation } from '@/lib/site/navigation';
@@ -14,32 +15,19 @@ const CHEVRON = (
   </svg>
 );
 
-/** 参考站顶栏：结构与 class 全部对齐参考站 DOM，样式由 /opc/reference/main.css 提供。 */
+/** 首页照片上使用透明顶栏，滚动后与内页共用实底导航。 */
 export default function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [float, setFloat] = useState(false);
   const [solid, setSolid] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
 
-  // 首屏封面页：导航透明浮在 banner 上，滚过 banner 后转白底。
   useEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const hero = document.querySelector('.hero');
-      const navH = Number.parseInt(
-        getComputedStyle(document.documentElement).getPropertyValue('--nav-h'),
-        10,
-      ) || 74;
-      if (hero) {
-        const past = window.scrollY > (hero.getBoundingClientRect().height - navH - 12);
-        setFloat(!past);
-        setSolid(past);
-      } else {
-        setFloat(false);
-        setSolid(window.scrollY > 12);
-      }
+      setSolid(window.scrollY > 12);
     };
     const onScroll = () => {
       if (frame) return;
@@ -58,16 +46,34 @@ export default function Header() {
   // 路由变化收起移动端抽屉
   useEffect(() => { setOpen(false); }, [pathname]);
 
-  // 抽屉打开时锁滚动 + Esc 关闭
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1121px)');
+    const close = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, []);
+
+  // 菜单的链接在打开期间固定，Tab 和 Shift+Tab 在首尾之间循环。
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    drawer.current?.querySelector<HTMLAnchorElement>('a[href]')?.focus();
+    const links = drawer.current?.querySelectorAll<HTMLAnchorElement>('a[href]');
+    const first = links?.[0];
+    const last = links?.[links.length - 1];
+    first?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         setOpen(false);
+        toggle.current?.focus();
+        return;
+      }
+      if (event.key !== 'Tab' || !first || !last) return;
+      const active = document.activeElement;
+      if (!drawer.current?.contains(active) || active === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -77,13 +83,14 @@ export default function Header() {
     };
   }, [open]);
 
-  const navClass = ['nav', float ? 'nav--float' : '', solid ? 'is-solid' : ''].filter(Boolean).join(' ');
+  const floating = pathname === '/' && !solid && !open;
+  const navClass = ['nav', floating ? 'nav--float' : '', solid ? 'is-solid' : ''].filter(Boolean).join(' ');
 
   return (
     <>
       <header className={navClass}>
         <div className="nav__in">
-          <Link className="brand" href="/" aria-label="集智 AI OPC 社区 首页">
+          <Link className="brand" href="/" aria-label="集智 AI OPC 社区 首页" onClick={() => setOpen(false)}>
             <img className="brand__mark" src="/opc/reference/img/logo-icon.png" alt="集智 AI OPC 社区" width={40} height={40} />
             <span className="brand__txt">
               <span className="brand__cn">集智 <span style={{ color: '#3D8BFF' }}>AI</span></span>
@@ -112,9 +119,13 @@ export default function Header() {
               })}
             </ul>
           </nav>
-          <Link className="btn btn--primary btn--sm nav__cta" href={apply.href}>{apply.label}</Link>
+          <Link className="btn btn--primary btn--sm nav__cta" href={apply.href} onClick={() => setOpen(false)}>
+            {apply.label}<ArrowUpRight aria-hidden="true" />
+          </Link>
           <button
+            ref={toggle}
             type="button"
+            aria-controls="mnav"
             className={`burger${open ? ' on' : ''}`}
             aria-label={open ? '关闭菜单' : '打开菜单'}
             aria-expanded={open}
@@ -125,7 +136,8 @@ export default function Header() {
         </div>
       </header>
 
-      <div className={`mnav${open ? ' on' : ''}`} ref={drawer} id="mnav">
+      <div className={`mnav${open ? ' on' : ''}`} ref={drawer} id="mnav" inert={!open}
+        onClick={(event) => { if ((event.target as HTMLElement).closest('a')) setOpen(false); }}>
         {navigation.map((item) => (
           <div key={item.href}>
             <Link href={item.href}>{item.label}</Link>

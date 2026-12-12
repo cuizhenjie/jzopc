@@ -25,7 +25,6 @@ import { mountHeroCarousel } from '@/lib/opc/hero-carousel';
  * 移植的行为：
  *   - 滚动进场（.rv → .vis，带 data-d 阶梯延迟）
  *   - 数字滚动（[data-count]）
- *   - 回到顶部（.totop）
  *   - 社区动态类目筛选（[data-news-filter]；卡片跳转交给原生链接）
  *   - 智能体目录：分类 chips + 关键词搜索 + 显示更多（#agentChips/#agentGrid/#agentCount/#agentMore）
  *   - 供需发布：需求/供给双 Tab + 表单校验 + 提交并提示成功/失败（#sdNeed/#sdGive/#sdOut 状态框）
@@ -178,15 +177,6 @@ export default function ReferenceInteractions({ route }: { route: string }) {
         );
         counters.forEach((el) => io.observe(el));
       }
-    }
-
-    /* ---------- 回到顶部 ---------- */
-    const totop = document.querySelector<HTMLElement>('.totop');
-    if (totop) {
-      const onScroll = () => totop.classList.toggle('on', window.scrollY > 700);
-      onScroll();
-      window.addEventListener('scroll', onScroll, { passive: true });
-      totop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     }
 
     /* ---------- 社区动态：类目筛选（卡片头由原生链接跳转详情） ---------- */

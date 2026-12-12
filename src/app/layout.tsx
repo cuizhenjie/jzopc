@@ -81,6 +81,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* 参考站视觉基线（已加 .opc-site 作用域前缀）+ 扩展样式（补齐参考站缺失的类） */}
         <link rel="stylesheet" href="/opc/reference/main.css" precedence="opc-reference" />
         <link rel="stylesheet" href="/opc/reference/extension.css" precedence="opc-reference-extension" />
+        {/* 独立于快照编译，重新抓取参考站时保留官网版式。 */}
+        <link rel="stylesheet" href="/opc/site.css" precedence="opc-site" />
+        <link rel="stylesheet" href="/opc/interior.css" precedence="opc-interior" />
       </head>
       <body className="min-h-screen bg-white antialiased">
         <a

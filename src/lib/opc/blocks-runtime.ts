@@ -423,7 +423,29 @@ export function applyAgentTools(html: string, rows: readonly AgentRow[]): string
 
 /* ── 页面级运行时渲染 ───────────────────────────────────────────────────── */
 
-export async function getRuntimeReplicaPage(pathname: string): Promise<ReplicaPageContent | null> {
+/** 用空间导览替换旧封面，统计与正文继续服务端输出。快照结构改变时保留整页。 */
+export function prepareHome(
+  page: ReplicaPageContent, stats: StatRow[], news: HomeNewsRow[], banners: HomeBannerLoad,
+): ReplicaPageContent & { tourBanners?: BannerRow[] } {
+  const html = applyHomeNews(page.html, news);
+  const cover = /^\s*<section class="hero">[\s\S]*?<\/section>/.exec(html)?.[0];
+  if (!cover?.includes('data-opc-block="home-stats"') || !cover.includes('data-opc-block="home-banners"')) {
+    const withStats = applyHomeStats(html, stats);
+    return { ...page, html: banners.status === 'ready' ? applyHomeBanners(withStats, banners.rows) : withStats };
+  }
+  const rows = banners.status === 'ready' ? banners.rows : [
+    { image_url: '/opc/reference/img/hero-banner-2.jpg', alt: '2026 OPC 创新发展大会会场全景' },
+    { image_url: '/opc/reference/img/hero-banner-1.jpg', alt: '2026 OPC 创新发展大会现场' },
+  ];
+  const numbers = '<div class="community-stats wrap" id="overview" data-opc-block="home-stats"></div>';
+  return {
+    ...page,
+    html: applyHomeStats(numbers, stats) + html.slice(cover.length),
+    tourBanners: rows.filter(row => isSafeImage(row.image_url)),
+  };
+}
+
+export async function getRuntimeReplicaPage(pathname: string): Promise<(ReplicaPageContent & { tourBanners?: BannerRow[] }) | null> {
   const base = getReplicaPage(pathname);
   if (!base) return null;
 
@@ -431,10 +453,10 @@ export async function getRuntimeReplicaPage(pathname: string): Promise<ReplicaPa
   try {
     if (pathname === '/') {
       const [stats, news, banners] = await Promise.all([loadSiteStats(), loadHomeNews(), loadHomeBanners()]);
-      html = applyHomeStats(html, stats);
-      html = applyHomeNews(html, news);
-      if (banners.status === 'ready') html = applyHomeBanners(html, banners.rows);
+      return prepareHome(base, stats, news, banners);
     } else if (pathname === '/about') {
+      // 先替换快照中的简介图片，再插入后台伙伴，避免改写运营配置的同名图片。
+      html = html.replace('src="/opc/reference/img/about-jizhi.jpg"', 'src="/images/community/lobby.jpg"');
       html = applyPartnerGrid(html, await loadPartners());
     } else if (pathname === '/academy') {
       html = applyCourseGrid(html, await loadCourses());

@@ -1,6 +1,8 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
 import Header from './Header';
 import Footer from './Footer';
 import JsonLd from '@/components/ui/JsonLd';
@@ -23,18 +25,29 @@ export default function SiteChrome({ children, legacyEntities }: { children: Rea
   }
 
   return (
-    <div className="opc-site">
+    <div className="opc-site" data-route={pathname}>
       {legacyEntities ? <JsonLd data={legacyEntities} /> : null}
       <Header />
       <main id="main">{children}</main>
       <Footer />
-      {/* 回到顶部（参考站交互：由 ReferenceInteractions 接管显隐与点击） */}
-      <button className="totop" type="button" aria-label="回到顶部">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 19V5" />
-          <path d="m6 11 6-6 6 6" />
-        </svg>
-      </button>
+      <BackToTop />
     </div>
+  );
+}
+
+function BackToTop() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const sync = () => setVisible(window.scrollY > 700);
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    return () => window.removeEventListener('scroll', sync);
+  }, []);
+
+  return (
+    <button className={`totop${visible ? ' on' : ''}`} type="button" aria-label="回到顶部"
+      onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>
+      <ArrowUp aria-hidden="true" />
+    </button>
   );
 }
