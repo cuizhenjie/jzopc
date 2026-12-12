@@ -13,6 +13,7 @@ import {
   LeadAttachmentAbortError,
   uploadLeadAttachment,
 } from '@/lib/opc/lead-attachment-client';
+import { countStat, entranceDelay } from '@/lib/opc/scroll-motion';
 import { mountHeroCarousel } from '@/lib/opc/hero-carousel';
 
 /**
@@ -24,7 +25,7 @@ import { mountHeroCarousel } from '@/lib/opc/hero-carousel';
  *
  * 移植的行为：
  *   - 滚动进场（.rv → .vis，带 data-d 阶梯延迟）
- *   - 数字滚动（[data-count]）
+ *   - 数字滚动（社区统计的数值文本）
  *   - 社区动态类目筛选（[data-news-filter]；卡片跳转交给原生链接）
  *   - 智能体目录：分类 chips + 关键词搜索 + 显示更多（#agentChips/#agentGrid/#agentCount/#agentMore）
  *   - 供需发布：需求/供给双 Tab + 表单校验 + 提交并提示成功/失败（#sdNeed/#sdGive/#sdOut 状态框）
@@ -37,16 +38,86 @@ import { mountHeroCarousel } from '@/lib/opc/hero-carousel';
  *   2. 智能体目录数据由后台 agents 表渲染（见 blocks-runtime），此处只负责筛选交互。
  */
 
-/**
- * 智能体目录的分类筛选。
- *
- * chips 的 `data-cat` 与卡片的 `data-opc-categories` 同源（都是后台分类 slug），
- * 因此筛选是**同值比对**，不需要别名表。
- */
-
 function isReducedMotion(): boolean {
   return typeof window !== 'undefined'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** 快照预置 .vis。只给视口下方的内容加临时状态，首屏、锚点与无脚本阅读保持原样。 */
+function mountEntrances(root: HTMLElement, noAnim: boolean) {
+  const revealTargets = root.querySelectorAll<HTMLElement>('.rv');
+  if (!('IntersectionObserver' in window) || noAnim || isReducedMotion()) {
+    revealTargets.forEach((el) => el.classList.add('vis'));
+    return;
+  }
+
+  const motion = new AbortController();
+  const { signal } = motion;
+  const targets = new Set<HTMLElement>();
+  // 首页整组版面较高，抵消预备位置的 24px 下移，原位置触及视口即可开始。
+  const options = root.querySelector('[data-opc-page="/"]')
+    ? { threshold: 0, rootMargin: '0px 0px 24px 0px' }
+    : { threshold: 0.12, rootMargin: '0px 0px -8% 0px' };
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const el = entry.target as HTMLElement;
+      if (!entry.isIntersecting || !targets.has(el)) continue;
+      io.unobserve(el);
+      const delay = Number(el.getAttribute('data-d') ?? '0') * 70 || entranceDelay(el);
+      el.style.transitionDelay = `${delay}ms`;
+      el.dataset.opcEnter = 'running';
+      if (el.matches('.hstat')) countStat(el, delay, signal);
+    }
+  }, options);
+
+  const release = (el: HTMLElement) => {
+    if (!targets.delete(el)) return;
+    io.unobserve(el);
+    delete el.dataset.opcEnter;
+    el.style.removeProperty('transition-delay');
+  };
+  const finish = () => {
+    io.disconnect();
+    motion.abort();
+    targets.forEach(release);
+  };
+
+  // 整组进场的服务区交互由自身负责。新闻图文分开，避免父子叠加位移。
+  revealTargets.forEach((el) => {
+    el.classList.add('vis');
+    if (!el.matches('#eight .card, #eight .chain, .ncard, .rv .rv')) targets.add(el);
+  });
+  root.querySelectorAll<HTMLElement>([
+    '.community-stats .hstat', '#health .shead', '#health .hlist li', '#health .hacts',
+    '#eight .shead', '#eight .eight', '.ncard__ph', '.ncard__bd', '.cta__in > div',
+  ].join(',')).forEach((el) => targets.add(el));
+
+  // 分开读布局、写状态，避免长列表反复触发布局计算。
+  targets.forEach((el) => {
+    if (el.getBoundingClientRect().top < window.innerHeight || el.matches(':target, :target *, :focus-within')) {
+      targets.delete(el);
+    }
+  });
+  targets.forEach((el) => {
+    el.dataset.opcEnter = 'ready';
+    io.observe(el);
+  });
+
+  root.addEventListener('transitionend', (event) => {
+    if (event.propertyName === 'translate' && event.target instanceof HTMLElement) release(event.target);
+  }, { signal });
+  const revealAt = (target: Element | null) => {
+    if (!target) return;
+    targets.forEach((el) => {
+      if (el.contains(target) || target.contains(el)) release(el);
+    });
+  };
+  root.addEventListener('focusin', (event) => {
+    if (event.target instanceof Element) revealAt(event.target.closest('.ncard') ?? event.target);
+  }, { signal });
+  window.addEventListener('hashchange', () => revealAt(root.querySelector(':target')), { signal });
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', finish, { signal });
+  return finish;
 }
 
 /**
@@ -117,67 +188,17 @@ export default function ReferenceInteractions({ route }: { route: string }) {
     // QA 钩子：?noanim 时关停首屏编排/轮播入场动画（见 extension.css 的 [data-opc-noanim]），
     // 让截图测试不受进行中的 animation 影响。用属性而非 class：opc-content 测试会校验
     // 扩展样式引用的每个类都存在于烘焙 DOM，运行时类会被判为死规则。
-    if (noAnim) document.querySelector('[data-opc-replica]')?.setAttribute('data-opc-noanim', '');
-
-    /* ---------- 滚动进场 ---------- */
-    const revealTargets = Array.from(document.querySelectorAll<HTMLElement>('.rv'));
-    if (revealTargets.length) {
-      if (!('IntersectionObserver' in window) || noAnim || isReducedMotion()) {
-        revealTargets.forEach((el) => el.classList.add('vis'));
-      } else {
-        const io = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              const el = entry.target as HTMLElement;
-              const delay = Number(el.getAttribute('data-d') ?? '0') * 70;
-              el.style.transitionDelay = `${delay}ms`;
-              el.classList.add('vis');
-              io.unobserve(el);
-            });
-          },
-          { threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
-        );
-        revealTargets.forEach((el) => io.observe(el));
-      }
-    }
-
-    /* ---------- 数字滚动 ---------- */
-    const counters = Array.from(document.querySelectorAll<HTMLElement>('[data-count]'));
-    const renderCount = (el: HTMLElement) => {
-      const to = Number.parseFloat(el.getAttribute('data-count') ?? '0');
-      const dec = Number.parseInt(el.getAttribute('data-dec') ?? '0', 10);
-      if (!Number.isFinite(to)) return;
-      if (noAnim || isReducedMotion()) {
-        el.textContent = dec ? to.toFixed(dec) : Math.round(to).toLocaleString('en-US');
-        return;
-      }
-      const start = performance.now();
-      const duration = 1200;
-      const step = (now: number) => {
-        const p = Math.min(1, (now - start) / duration);
-        const eased = to * (1 - Math.pow(1 - p, 3));
-        el.textContent = dec ? eased.toFixed(dec) : Math.round(eased).toLocaleString('en-US');
-        if (p < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
+    const root = document.querySelector<HTMLElement>('[data-opc-replica]');
+    if (noAnim) root?.setAttribute('data-opc-noanim', '');
+    const cleanupEntrances = root && mountEntrances(root, noAnim);
+    const lifetime = new AbortController();
+    const { signal } = lifetime;
+    const behavior = () => noAnim || isReducedMotion() ? 'instant' : 'smooth';
+    const focusError = (form: HTMLFormElement) => {
+      const first = form.querySelector<HTMLElement>('.bad');
+      first?.querySelector<HTMLElement>('input,select,textarea')?.focus({ preventScroll: true });
+      first?.scrollIntoView({ behavior: behavior(), block: 'center' });
     };
-    if (counters.length) {
-      if (!('IntersectionObserver' in window)) counters.forEach(renderCount);
-      else {
-        const io = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              renderCount(entry.target as HTMLElement);
-              io.unobserve(entry.target);
-            });
-          },
-          { threshold: 0.5 },
-        );
-        counters.forEach((el) => io.observe(el));
-      }
-    }
 
     /* ---------- 社区动态：类目筛选（卡片头由原生链接跳转详情） ---------- */
     const filterButtons = Array.from(document.querySelectorAll<HTMLElement>('[data-news-filter]'));
@@ -191,7 +212,7 @@ export default function ReferenceInteractions({ route }: { route: string }) {
             const match = key === 'all' || el.getAttribute('data-news-cat') === key;
             el.style.display = match ? '' : 'none';
           });
-        });
+        }, { signal });
       });
     }
 
@@ -242,18 +263,18 @@ export default function ReferenceInteractions({ route }: { route: string }) {
         current = button.getAttribute('data-cat') ?? 'all';
         limit = 36;
         render();
-      });
+      }, { signal });
 
       searchInput?.addEventListener('input', () => {
         keyword = searchInput.value.trim().toLowerCase();
         limit = 36;
         render();
-      });
+      }, { signal });
 
       moreBtn?.addEventListener('click', () => {
         limit += 36;
         render();
-      });
+      }, { signal });
 
       render();
     }
@@ -266,6 +287,7 @@ export default function ReferenceInteractions({ route }: { route: string }) {
     };
     /** 提交结果状态框（okbox，成功 / 失败共用，文案由 JS 写入）。 */
     const sdOut = document.getElementById('sdOut');
+    sdOut?.setAttribute('role', 'status');
 
     const picked = (form: HTMLFormElement, name: string): string[] =>
       Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)).map((i) => i.value);
@@ -324,11 +346,12 @@ export default function ReferenceInteractions({ route }: { route: string }) {
     });
 
     /** 点亮 / 熄灭提交状态框（textContent 写入，不拼 HTML）。 */
-    const showSdStatus = (text: string) => {
+    const showSdStatus = (text: string, success = false) => {
       if (!sdOut) return;
+      sdOut.dataset.result = success ? 'success' : 'error';
       sdOut.textContent = text;
       sdOut.classList.add('on');
-      sdOut.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      sdOut.scrollIntoView({ behavior: behavior(), block: 'center' });
     };
     const clearSdStatus = () => {
       sdOut?.classList.remove('on');
@@ -350,7 +373,7 @@ export default function ReferenceInteractions({ route }: { route: string }) {
     sdTabs.forEach((tab) => {
       tab.addEventListener('click', () => {
         selectSdTab(tab.getAttribute('data-sd') === 'give' ? 'give' : 'need');
-      });
+      }, { signal });
     });
 
     /* ---------- 供需 Tab 与入口锚点同步（#publish-need / #publish-give） ----------
@@ -366,7 +389,7 @@ export default function ReferenceInteractions({ route }: { route: string }) {
       const kind = SD_HASH_TABS[window.location.hash];
       if (!kind) return;
       selectSdTab(kind);
-      document.getElementById('publish')?.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('publish')?.scrollIntoView({ behavior: behavior() });
     };
     applySdHash();
     window.addEventListener('hashchange', applySdHash);
@@ -377,7 +400,7 @@ export default function ReferenceInteractions({ route }: { route: string }) {
           event.preventDefault();
           window.history.pushState(null, '', cta.getAttribute('href'));
           applySdHash();
-        });
+        }, { signal });
       });
 
     Object.entries(sdForms).forEach(([key, form]) => {
@@ -388,10 +411,11 @@ export default function ReferenceInteractions({ route }: { route: string }) {
         const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
         if (button?.disabled) return;
         if (!validateSd(form, isNeed)) {
-          form.querySelector('.field.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          focusError(form);
           return;
         }
-        const originalLabel = button?.textContent?.trim() || '提交';
+        const originalContent = Array.from(button?.childNodes ?? []);
+        clearSdStatus();
         if (button) {
           button.disabled = true;
           button.textContent = '提交中…';
@@ -405,28 +429,31 @@ export default function ReferenceInteractions({ route }: { route: string }) {
             body: JSON.stringify(buildMarketLeadPayload(isNeed ? 'need' : 'give', sdValues(form, isNeed))),
           });
           const result = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+          if (signal.aborted) return;
           if (!response.ok || !result.ok) throw new Error(result.message || '提交失败');
-          showSdStatus('✓ 提交成功，已进入社区线索池，待运营审核上架后对接。');
+          showSdStatus('✓ 提交成功，已进入社区线索池，待运营审核上架后对接。', true);
         } catch (error) {
+          if (signal.aborted) return;
           const reason = error instanceof Error ? error.message : '网络异常，请稍后重试';
           showSdStatus(`提交失败：${reason}。表单内容仍保留，可重试或直接联系社区对接人。`);
         } finally {
           if (button) {
             button.disabled = false;
-            button.textContent = originalLabel;
+            button.replaceChildren(...originalContent);
           }
         }
-      });
+      }, { signal });
       form.querySelectorAll('input,select,textarea').forEach((el) => {
         el.addEventListener('input', () => {
           el.closest('.field')?.classList.remove('bad');
-        });
+        }, { signal });
       });
     });
 
     /* ---------- 入驻意向表：校验 + 提交后台 ---------- */
     const joinForm = document.getElementById('joinForm') as HTMLFormElement | null;
     const joinOk = document.getElementById('joinOk');
+    joinOk?.setAttribute('role', 'status');
     // 提交成功后提示面板要贴着右栏卡片走，尺寸观察器得在 effect 卸载时回收
     let disposeJoinPanel: (() => void) | null = null;
     if (joinForm) {
@@ -531,12 +558,18 @@ export default function ReferenceInteractions({ route }: { route: string }) {
         fileInput.addEventListener('change', () => {
           const file = fileInput.files?.[0];
           if (file) void startAttachmentUpload(file);
-        });
+        }, { signal });
       }
-      fileRemove?.addEventListener('click', resetAttachment);
+      fileRemove?.addEventListener('click', resetAttachment, { signal });
+      signal.addEventListener('abort', () => {
+        attachmentRun += 1;
+        attachmentAbort?.abort();
+      }, { once: true });
 
       joinForm.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (joinForm.querySelector('button[type=submit]:disabled')) return;
+        joinOk?.classList.remove('on');
         let bad = false;
         joinForm.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('[required]').forEach((field) => {
           const value = field instanceof HTMLInputElement && field.type === 'checkbox'
@@ -555,16 +588,16 @@ export default function ReferenceInteractions({ route }: { route: string }) {
           bad = true;
           fieldOf(tel)?.classList.add('bad');
         }
-        if (bad) return;
+        if (bad) return focusError(joinForm);
 
         // 附件没就绪就不提交：还在传、或选了却没传成——提交出去等于悄悄丢掉用户要附的资料
         if (attachmentBusy) {
           setFileState('busy', '资料还在上传中，请等上传完成后再提交');
-          fileField?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          fileField?.scrollIntoView({ behavior: behavior(), block: 'center' });
           return;
         }
         if (attachmentBroken) {
-          fileField?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          fileField?.scrollIntoView({ behavior: behavior(), block: 'center' });
           return;
         }
 
@@ -599,6 +632,7 @@ export default function ReferenceInteractions({ route }: { route: string }) {
             message?: string;
             errors?: { attachmentToken?: string };
           };
+          if (signal.aborted) return;
           if (!response.ok || !result.ok) {
             // 票据失效（页面开太久 / 文件已被清理）：把用户带回上传字段重新处理，
             // 而不是只在结果框里报一句、让同一个失效票据反复提交
@@ -607,7 +641,7 @@ export default function ReferenceInteractions({ route }: { route: string }) {
               attachmentToken = '';
               attachmentBroken = true;
               setFileState('bad', attachmentError);
-              fileField?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              fileField?.scrollIntoView({ behavior: behavior(), block: 'center' });
             }
             throw new Error(result.message || '提交失败');
           }
@@ -617,9 +651,10 @@ export default function ReferenceInteractions({ route }: { route: string }) {
             showJoinSuccess(joinOk, payload.orgName, payload.name);
             disposeJoinPanel?.();
             disposeJoinPanel = alignJoinPanel(joinOk);
-            joinOk.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            joinOk.scrollIntoView({ behavior: behavior(), block: 'center' });
           }
         } catch (error) {
+          if (signal.aborted) return;
           if (button) {
             button.disabled = false;
             button.textContent = '提交入驻意向';
@@ -629,17 +664,20 @@ export default function ReferenceInteractions({ route }: { route: string }) {
             joinOk.textContent = `提交失败：${error instanceof Error ? error.message : '请稍后重试'}，也可直接电话联系我们。`;
           }
         }
-      });
+      }, { signal });
 
       joinForm.querySelectorAll('input,select,textarea').forEach((field) => {
         field.addEventListener('input', () => {
           fieldOf(field)?.classList.remove('bad');
-        });
+        }, { signal });
       });
     }
 
     const cleanupHero = mountHeroCarousel(document);
     return () => {
+      lifetime.abort();
+      cleanupEntrances?.();
+      if (noAnim) root?.removeAttribute('data-opc-noanim');
       window.removeEventListener('hashchange', applySdHash);
       disposeJoinPanel?.();
       cleanupHero();

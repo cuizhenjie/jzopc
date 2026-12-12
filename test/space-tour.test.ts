@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyHomeNews, prepareHome } from '@/lib/opc/blocks-runtime';
 import { getReplicaPage } from '@/lib/opc/content';
-import { getTourScenes, swipeDirection } from '@/lib/opc/space-tour';
+import { getTourScenes, moveCamera, neutralCamera, photoFrame, projectHotspot, swipeDirection, touchSpan } from '@/lib/opc/space-tour';
 
 const home = getReplicaPage('/')!;
 const stats = [{ value: 123, suffix: '+', label: '开放席位' }];
@@ -92,4 +92,71 @@ test('仅明确的左右滑动翻页，短距离、纵向和斜向手势交给�
   assert.equal(swipeDirection(44, 0), 0);
   assert.equal(swipeDirection(70, -50), 0);
   assert.equal(swipeDirection(-50, 95), 0);
+});
+
+test('竖屏焦点构图保留实拍比例，全图模式和横屏完整显示照片', () => {
+  const portrait = { width: 375, height: 667 };
+  const frame = photoFrame(portrait, 16 / 9, 64);
+  assert.equal(frame.height, portrait.height * .45);
+  assert.equal(frame.width, frame.height * (16 / 9));
+  assert.ok(frame.x < 0);
+  assert.ok(Math.abs((frame.width - portrait.width) / 2 - frame.x - (frame.width - portrait.width) * .64) < 1e-6);
+  assert.deepEqual(photoFrame(portrait, 16 / 9), { width: 375, height: 210.9375, x: 0 });
+  const landscape = { width: 844, height: 390 };
+  assert.deepEqual(photoFrame(landscape, 16 / 9, 29), photoFrame(landscape, 16 / 9));
+  assert.equal(photoFrame(landscape, 16 / 9).height, landscape.height);
+});
+
+test('双指缩放跟随移动中点，保持焦点下方的原图坐标', () => {
+  const view = { width: 375, height: 812 };
+  const frame = photoFrame(view, 16 / 9, 64);
+  const a = touchSpan({ x: -120, y: 0 }, { x: 20, y: 0 });
+  const b = touchSpan({ x: -90, y: 0 }, { x: 190, y: 0 });
+  const camera = moveCamera(view, frame, neutralCamera, a.center, b.center, b.distance / a.distance);
+  assert.equal(camera.zoom, 2);
+  assert.ok(Math.abs((b.center.x - frame.x - camera.x) / camera.zoom - (a.center.x - frame.x)) < 1e-6);
+  assert.equal(touchSpan(a.center, a.center).distance, 1);
+});
+
+test('拖动受可见边缘约束，缩放限定于 1 至 3 倍，重置回实拍构图', () => {
+  const view = { width: 375, height: 812 };
+  const frame = photoFrame(view, 16 / 9, 29);
+  const target = { x: 9000, y: -9000 };
+  const moved = moveCamera(view, frame, neutralCamera, neutralCamera, target, 5);
+  assert.equal(moved.zoom, 3);
+  assert.equal(moved.x + frame.x, (frame.width * 3 - view.width) / 2);
+  assert.equal(moved.y, -(frame.height * 3 - view.height) / 2);
+  assert.deepEqual(moveCamera(view, frame, moved, target, target, .5), neutralCamera);
+  const small = moveCamera(view, frame, neutralCamera, neutralCamera, target, 1.5);
+  assert.equal(Math.abs(small.y), 0);
+});
+
+test('热点按实拍焦点映射到视口，边缘时标签翻转且圆点保留安全间距', () => {
+  const view = { width: 390, height: 844 };
+  const desks = photoFrame(view, 16 / 9, 64);
+  const dot = projectHotspot(desks, view, 76);
+  assert.ok(Math.abs(dot.x - (195 + desks.x + .26 * desks.width)) < 1e-6);
+  assert.equal(dot.reverse, true);
+  const corridor = photoFrame(view, 16 / 9, 38);
+  assert.deepEqual(projectHotspot(corridor, view, 77), { x: 360, reverse: true });
+  assert.deepEqual(projectHotspot(desks, view, 0), { x: 30, reverse: false });
+  const full = photoFrame(view, 16 / 9);
+  assert.equal(projectHotspot(full, view, 77).x, 390 * .77);
+});
+
+test('五个实拍点竖屏仅按需平移照片，真实入口与热点重合，左右不露底', () => {
+  for (const view of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
+    for (const scene of getTourScenes([])) {
+      const { x } = scene.link!;
+      const original = photoFrame(view, 16 / 9, scene.focus);
+      const framed = photoFrame(view, 16 / 9, scene.focus, x);
+      const projected = (frame: typeof framed) => (view.width - frame.width) / 2 + frame.x + frame.width * x / 100;
+      const expected = Math.max(30, Math.min(view.width - 30, projected(original)));
+      assert.ok(Math.abs(projected(framed) - expected) < 1e-6, scene.title);
+      assert.ok(Math.abs(projectHotspot(framed, view, x).x - projected(framed)) < 1e-6, scene.title);
+      assert.ok(Math.abs(framed.x) <= (framed.width - view.width) / 2);
+      const wide = { width: view.height, height: view.width };
+      assert.deepEqual(photoFrame(wide, 16 / 9, scene.focus, x), photoFrame(wide, 16 / 9));
+    }
+  }
 });

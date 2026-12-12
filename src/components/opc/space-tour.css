@@ -31,8 +31,6 @@
   transition: transform .68s var(--ease);
 }
 .space-tour .tour-frame { object-fit: cover; }
-.space-tour .tour-frame + .tour-frame:not([data-ready]) { opacity: 0; }
-.space-tour .tour-frame + .tour-frame[data-ready] { animation: tour-in .6s var(--ease); }
 .tour-landscape::after {
   content: "";
   background:
@@ -126,7 +124,18 @@
   border-radius: 22px;
 }
 .tour-destination svg { width: 15px; height: 15px; }
-.tour-hotspot:hover .tour-dot { transform: scale(1.14); background: var(--accent); }
+.tour-destination, .tour-destination svg { transition: transform .34s var(--ease), background .34s; }
+:is(.space-tour,.space-viewer)[data-motion="true"] .tour-hotspot:is(:hover,:focus-visible) .tour-dot {
+  transform: scale(1.12) rotate(90deg);
+  background: var(--accent);
+}
+:is(.space-tour,.space-viewer)[data-motion="true"] .tour-hotspot:is(:hover,:focus-visible) .tour-destination {
+  transform: translateX(4px);
+  background: rgb(5 18 32 / 76%);
+}
+:is(.space-tour,.space-viewer)[data-motion="true"] .tour-hotspot:is(:hover,:focus-visible) .tour-destination svg {
+  transform: translate(2px,-2px);
+}
 @keyframes tour-in { from { opacity: 0; } to { opacity: 1; } }
 
 .tour-controls, .tour-pager, .tour-arrows, .tour-current, .tour-strip, .viewer-heading, .viewer-zoom {
@@ -134,6 +143,7 @@
   align-items: center;
 }
 .tour-controls {
+  position: relative;
   justify-content: space-between;
   min-width: 0;
   gap: 32px;
@@ -246,21 +256,34 @@
   object-fit: cover;
   filter: blur(28px) brightness(.42);
 }
-.viewer-original { position: relative; width: 100vw; height: 100dvh; object-fit: contain; }
+.viewer-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  pointer-events: none;
+}
+.viewer-original { position: relative; max-width: none; object-fit: contain; }
 .viewer-markers {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: min(100vw, 177.7778dvh);
-  aspect-ratio: 16 / 9;
-  height: min(56.25vw, 100dvh);
+
   pointer-events: none;
 }
 .space-viewer .tour-hotspot {
   pointer-events: auto;
-  left: min(var(--x), 100% - 166px);
+  --radius: 17px;
+  width: max-content;
+  transform: translate(calc(-1 * var(--radius)), -50%);
   white-space: nowrap;
 }
+.space-viewer .tour-hotspot[data-reverse="true"] {
+  flex-direction: row-reverse;
+  transform: translate(calc(-100% + var(--radius)), -50%);
+}
+.viewer-help span:last-child { display: none; }
 .space-viewer .tour-destination { background: rgb(5 18 32 / 64%); }
 .viewer-heading { padding-top: max(25px,env(safe-area-inset-top)); justify-content: space-between; gap: 16px; }
 .viewer-heading, .space-viewer .tour-controls {
@@ -321,10 +344,12 @@
   .viewer-zoom { right: calc(var(--gutter) + 50px); }
   .viewer-heading > div { max-width: calc(100% - 184px); }
   .viewer-heading .viewer-title { font-size: 16px; }
-  .space-viewer .tour-hotspot { left: min(var(--x), 100% - 140px); gap: 11px; }
+  .viewer-help span:first-child { display: none; }
+  .viewer-help span:last-child { display: inline; }
+  .space-viewer .tour-hotspot { --radius: 14px; gap: 11px; }
   .space-viewer .tour-dot { width: 28px; height: 28px; }
   .space-viewer .tour-destination { padding: 6px 10px; font-size: 12px; gap: 5px; }
-  .viewer-heading .viewer-help { position: absolute; left: var(--gutter); top: 74px; font-size: 13px; }
+  .viewer-heading .viewer-help { position: absolute; left: var(--gutter); top: 84px; max-width: calc(100% - 146px); font-size: 12px; }
 }
 @media (max-height: 520px) {
   .space-viewer .tour-strip, .viewer-heading .viewer-help { display: none; }
@@ -334,4 +359,71 @@
 @media (prefers-reduced-motion: reduce) {
   .space-viewer *, .space-tour * { animation: none !important; transition: none !important; }
 }
-[data-opc-noanim] .space-tour * { transition: none !important; animation: none !important; }
+[data-opc-noanim] .space-tour *, :is(.space-tour,.space-viewer)[data-motion="false"] * { transition: none !important; animation: none !important; }
+
+/* 进场只在首屏首次启用动效时播放。滚动位移由外层承担，避免覆盖标题进场。 */
+@keyframes tour-rise {
+  from { opacity: .15; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.space-tour[data-motion="true"] .tour-copy {
+  transform: translateY(var(--lift,0px));
+  opacity: var(--copy-opacity,1);
+}
+.space-tour .tour-copy:focus-within { opacity: 1; }
+.space-tour[data-motion="true"] .tour-copy > * { animation: tour-rise .62s var(--ease) backwards; }
+.space-tour[data-motion="true"] .tour-copy h1 { animation-delay: .06s; }
+.space-tour[data-motion="true"] .tour-copy p { animation-delay: .12s; }
+.space-tour[data-motion="true"] .tour-actions { animation-delay: .18s; }
+.space-tour[data-motion="true"] .tour-controls { transform: translateY(calc(var(--lift,0px) * -.24)); }
+
+@keyframes tour-push { to { transform: scale(1.06); } }
+@keyframes tour-arrive {
+  from { opacity: 0; transform: scale(1.023); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes tour-slide {
+  from { opacity: 0; transform: translateX(var(--shift)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes tour-depart { to { transform: translateX(calc(-.5 * var(--shift))) scale(1.025); } }
+:is(.tour-pan,.viewer-photo)[data-change="enter"] > :is(.tour-outgoing,.tour-incoming) { transform-origin: var(--origin); }
+:is(.tour-pan,.viewer-photo)[data-change="enter"] > .tour-outgoing { animation: tour-push .56s var(--ease) forwards; }
+:is(.tour-pan,.viewer-photo)[data-change="enter"] > .tour-incoming { animation: tour-arrive .52s .1s var(--ease) backwards; }
+:is(.tour-pan,.viewer-photo)[data-change="slide"] > .tour-incoming { animation: tour-slide .46s var(--ease); }
+:is(.tour-pan,.viewer-photo)[data-change="slide"] > .tour-outgoing { animation: tour-depart .48s var(--ease) forwards; }
+.tour-progress {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(var(--elapsed,0));
+  pointer-events: none;
+}
+.space-viewer .tour-progress { top: 18px; }
+.space-viewer .viewer-fit {
+  position: absolute;
+  right: var(--gutter);
+  top: max(76px,calc(env(safe-area-inset-top) + 52px));
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 20px;
+  border: 1px solid var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--glass);
+  font-size: 13px;
+}
+.viewer-fit svg { width: 15px; height: 15px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .space-viewer .tour-progress { top: 0; }
+  .space-viewer .viewer-heading, .space-viewer .tour-controls { padding-inline: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .space-viewer .viewer-zoom { right: calc(max(var(--gutter), env(safe-area-inset-right)) + 56px); }
+}
+@media (orientation: portrait) and (max-height: 590px) {
+  .space-viewer .viewer-help { display: none; }
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import Header from './Header';
 import Footer from './Footer';
@@ -19,13 +19,27 @@ export default function SiteChrome({ children, legacyEntities }: { children: Rea
   const pathname = usePathname();
   const mode = publicChromeMode(pathname);
   const independent = mode === 'independent';
+  const site = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const root = site.current;
+    if (!root) return;
+    const noAnim = new URLSearchParams(window.location.search).has('noanim');
+    // 首次打开时从已绘制的时间点衔接，脚本加载过晚就跳过，避免文字先出现再消失。
+    const firstPaint = performance.getEntriesByName('first-contentful-paint')[0];
+    const initial = !root.hasAttribute('data-opc-motion') && !root.hasAttribute('data-opc-noanim');
+    const elapsed = initial && firstPaint ? performance.now() - firstPaint.startTime : 0;
+    root.style.setProperty('--opc-entry-offset', `${-Math.max(0, Math.round(elapsed))}ms`);
+    root.toggleAttribute('data-opc-noanim', noAnim);
+    root.toggleAttribute('data-opc-motion', !noAnim);
+  }, [pathname]);
 
   if (independent) {
     return <main id="main" className="opc-independent">{children}</main>;
   }
 
   return (
-    <div className="opc-site" data-route={pathname}>
+    <div ref={site} className="opc-site" data-route={pathname}>
       {legacyEntities ? <JsonLd data={legacyEntities} /> : null}
       <Header />
       <main id="main">{children}</main>
@@ -44,9 +58,15 @@ function BackToTop() {
     return () => window.removeEventListener('scroll', sync);
   }, []);
 
+  const scrollToTop = () => {
+    const instant = new URLSearchParams(window.location.search).has('noanim')
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: instant ? 'instant' : 'smooth' });
+  };
+
   return (
     <button className={`totop${visible ? ' on' : ''}`} type="button" aria-label="回到顶部"
-      onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>
+      onClick={scrollToTop}>
       <ArrowUp aria-hidden="true" />
     </button>
   );

@@ -33,3 +33,60 @@ export function getTourScenes(banners: readonly BannerRow[]): Scene[] {
 export function swipeDirection(dx: number, dy: number) {
   return Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.4) ? (dx < 0 ? 1 : -1) : 0;
 }
+
+export type Point = { x: number; y: number };
+export type Size = { width: number; height: number };
+export type Camera = Point & { zoom: number };
+export const neutralCamera: Camera = { x: 0, y: 0, zoom: 1 };
+
+const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
+
+const hotspotInset = 30;
+
+/** 所有坐标都相对视窗中心。竖屏仅对已标注焦点的实拍图做构图。 */
+export function photoFrame(view: Size, ratio: number, focus?: number, hotspotX?: number) {
+  const fitHeight = Math.min(view.height, view.width / ratio);
+  const height = focus !== undefined && view.width < view.height
+    ? Math.max(fitHeight, view.height * .45) : fitHeight;
+  const width = height * ratio;
+  const overflow = Math.max(0, width - view.width);
+  if (!overflow || view.width >= view.height || focus === undefined) return { width, height, x: 0 };
+  let x = overflow * (.5 - focus / 100);
+  if (hotspotX !== undefined) {
+    // 仅平移超出安全区的部分，照片两侧始终覆盖窗口。
+    const anchor = width * (hotspotX / 100 - .5);
+    const safe = Math.max(0, view.width / 2 - hotspotInset);
+    x = clamp(clamp(x + anchor, safe) - anchor, overflow / 2);
+  }
+  return { width, height, x };
+}
+
+/** 保持手势中心下的原图位置不变，越界时让图片边缘贴住窗口。 */
+export function moveCamera(
+  view: Size, frame: ReturnType<typeof photoFrame>, start: Camera,
+  from: Point, to: Point, zoom: number,
+): Camera {
+  const scale = Math.min(3, Math.max(1, zoom));
+  if (scale === 1) return neutralCamera;
+  const factor = scale / start.zoom;
+  return {
+    zoom: scale,
+    x: clamp(to.x - (from.x - start.x - frame.x) * factor, Math.max(0, frame.width * scale - view.width) / 2) - frame.x,
+    y: clamp(to.y - (from.y - start.y) * factor, Math.max(0, frame.height * scale - view.height) / 2),
+  };
+}
+
+export function touchSpan(a: Point, b: Point) {
+  return {
+    center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+  };
+}
+
+/** 将实拍坐标映射到可见照片，约束圆点而非整块标签。 */
+export function projectHotspot(frame: ReturnType<typeof photoFrame>, view: Size, x: number) {
+  const width = Math.min(view.width, frame.width);
+  const projected = width / 2 + frame.x + frame.width * (x / 100 - .5);
+  const dot = Math.max(hotspotInset, Math.min(width - hotspotInset, projected));
+  return { x: dot, reverse: width - dot < (view.width <= 760 ? 150 : 190) };
+}

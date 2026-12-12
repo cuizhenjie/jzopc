@@ -206,3 +206,115 @@
   .opc-site #news .more { position: static; }
   .opc-site #news .newsgrid { margin-top: 20px !important; }
 }
+
+/* 先保留服务端的静态下划线，完成测量后切换成菜单共享的指示线。 */
+.opc-site .menu { position: relative; }
+.opc-site .menu[data-indicator] a.mlink.is-active::after { content: none; }
+.opc-site .menu[data-indicator]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: var(--indicator-w);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--btn);
+  transform: translateX(var(--indicator-x));
+  transition: transform .32s cubic-bezier(.22,.75,.25,1), width .24s ease, background-color .2s;
+}
+.opc-site .nav--float .menu[data-indicator]::after { background: var(--mint); }
+
+/* 渐进增强：只有观察器已接手且在首屏外的节点才会预备入场。
+   独立 translate 不会覆盖参考站卡片、链接的 transform。 */
+.opc-site .rv:not(.vis) { opacity: 1; transform: none; }
+.opc-site .community-stats b { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  /* 图文直接随新页面 DOM 进入，既覆盖普通链接也覆盖客户端切换，不移动 #main 与固定导航。 */
+  .opc-site[data-opc-motion] :is(.pagehead,.news-detail__cover) { overflow: clip; }
+  .opc-site[data-opc-motion] .pagehead::before,
+  .opc-site[data-opc-motion] .news-detail__cover img {
+    animation: opc-cover-in .78s cubic-bezier(.18,.74,.24,1) var(--opc-entry-offset);
+  }
+  .opc-site[data-opc-motion] :is(.pagehead,.news-detail) h1 {
+    animation: opc-title-in .42s cubic-bezier(.18,.74,.24,1) var(--opc-entry-offset);
+  }
+  .opc-site[data-opc-motion] .pagehead .lead {
+    animation: opc-title-in .45s cubic-bezier(.18,.74,.24,1) calc(var(--opc-entry-offset) + 70ms) backwards;
+  }
+  .opc-site [data-opc-replica] [data-opc-enter="ready"] {
+    opacity: .08;
+    translate: 0 24px;
+    transition: none;
+  }
+  .opc-site [data-opc-replica] [data-opc-enter="running"] {
+    transition: opacity .5s ease-out, translate .68s cubic-bezier(.18,.78,.25,1);
+  }
+  .opc-site #health .hlist li[data-opc-enter="ready"] { translate: 0 14px; }
+  .opc-site .ncard__ph[data-opc-enter="ready"] { clip-path: inset(0 0 22%); }
+  .opc-site .ncard__ph[data-opc-enter="running"] {
+    clip-path: inset(0);
+    transition-property: opacity, translate, clip-path;
+    transition-duration: .48s, .68s, .65s;
+  }
+  .opc-site .community-stats .hstat[data-opc-enter] { position: relative; }
+  .opc-site .community-stats .hstat[data-opc-enter]::after {
+    content: "";
+    position: absolute;
+    inset: 0 -1px 0 auto;
+    width: 1px;
+    transform-origin: bottom;
+    background: white;
+  }
+  .opc-site .community-stats .hstat[data-opc-enter="running"]::after {
+    transform: scaleY(0);
+    transition: transform .54s ease;
+    transition-delay: inherit;
+  }
+  .opc-site .btn:is(.btn--primary,.btn--mint) > svg { transition: translate .26s ease; }
+  .opc-site .btn:is(.btn--primary,.btn--mint):is(:hover,:focus-visible) > svg { translate: 3px 0; }
+  .opc-site .btn.nav__cta:is(:hover,:focus-visible) > svg { translate: 2px -2px; }
+  .opc-site .nitem__ph img, .opc-site .ncard .ncard__ph img { transition: transform .68s cubic-bezier(.22,.7,.24,1); }
+  .opc-site .nitem__hd:is(:hover,:focus-visible) .nitem__ph img,
+  .opc-site .ncard:is(:hover,:focus-within) .ncard__ph img { transform: scale(1.045); }
+}
+
+/* 表单反馈只影响公开站的三张表单。 */
+.opc-site :is(#joinForm,#sdNeed,#sdGive) .field > label { transition: color .18s; }
+.opc-site :is(#joinForm,#sdNeed,#sdGive) .field:focus-within > label { color: var(--btn); }
+.opc-site :is(#joinForm,#sdNeed,#sdGive) .field.bad > label { color: var(--color-destructive); }
+.opc-site :is(#joinForm,#sdNeed,#sdGive) .field.bad .err { animation: opc-feedback-in .2s ease-out; }
+.opc-site :is(#joinForm,#sdNeed,#sdGive) .msel__opt:has(:focus-visible) { outline: 2px solid var(--btn); outline-offset: 3px; }
+.opc-site :is(#joinForm,#sdNeed,#sdGive) button[type=submit]:disabled {
+  cursor: progress;
+  background: var(--navy);
+  transform: none;
+}
+.opc-site :is(#joinForm,#sdNeed,#sdGive) button[type=submit]:disabled::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / .4);
+  border-top-color: white;
+  animation: opc-submit .8s linear infinite;
+}
+.opc-site :is(#joinOk,#sdOut).on { animation: opc-feedback-in .32s ease-out; }
+.opc-site :is(#joinOk.on:not(.okbox--done),#sdOut.on[data-result="error"]) {
+  border-color: #e8b4b1;
+  color: var(--color-destructive);
+  background: #fff9f9;
+}
+@keyframes opc-submit { to { transform: rotate(1turn); } }
+@keyframes opc-cover-in { from { scale: 1.035; } }
+@keyframes opc-title-in { from { opacity: .65; translate: 0 10px; } }
+@keyframes opc-feedback-in { from { opacity: .2; translate: 0 6px; } }
+
+html:has(.opc-site[data-opc-noanim]) { scroll-behavior: auto; }
+.opc-site[data-opc-noanim] *, .opc-site[data-opc-noanim] *::before, .opc-site[data-opc-noanim] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opc-site *::before, .opc-site *::after { transition: none !important; animation: none !important; }
+}

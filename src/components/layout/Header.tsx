@@ -20,6 +20,7 @@ export default function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
+  const menu = useRef<HTMLUListElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -40,6 +41,39 @@ export default function Header() {
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+    };
+  }, [pathname]);
+
+  // 用一条共享的下划线跟随一级菜单。二级链接的焦点也归到所属一级项。
+  useEffect(() => {
+    const list = menu.current;
+    if (!list) return;
+    const active = list.querySelector<HTMLElement>('[aria-current="page"]');
+    const position = (item: HTMLElement | null) => {
+      list.toggleAttribute('data-indicator', !!item);
+      if (!item) return;
+      list.style.setProperty('--indicator-x', `${item.offsetLeft + 10}px`);
+      list.style.setProperty('--indicator-w', `${Math.max(0, item.offsetWidth - 20)}px`);
+    };
+    const defaultItem = () => list.querySelector(':focus-visible')?.closest('li') ?? active?.parentElement ?? null;
+    const sync = () => position(list.querySelector<HTMLElement>('li:hover') ?? defaultItem());
+    const follow = (event: Event) => {
+      if (event.target instanceof Element) position(event.target.closest('li') ?? defaultItem());
+    };
+    const reset = () => position(defaultItem());
+    const observer = new ResizeObserver(sync);
+    observer.observe(list);
+    list.addEventListener('pointerover', follow);
+    list.addEventListener('pointerleave', reset);
+    list.addEventListener('focusin', follow);
+    list.addEventListener('focusout', sync);
+    sync();
+    return () => {
+      observer.disconnect();
+      list.removeEventListener('pointerover', follow);
+      list.removeEventListener('pointerleave', reset);
+      list.removeEventListener('focusin', follow);
+      list.removeEventListener('focusout', sync);
     };
   }, [pathname]);
 
@@ -98,7 +132,7 @@ export default function Header() {
             </span>
           </Link>
           <nav aria-label="主导航">
-            <ul className="menu" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            <ul ref={menu} className="menu" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {navigation.map((item) => {
                 const active = navigationMatchesPath(pathname, item.href);
                 return (
