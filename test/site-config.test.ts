@@ -4,7 +4,7 @@
  * 硬约束：
  * 1. 六大赋能的 slug 唯一，且与 `src/lib/data/empower.ts` 的 `empowerDetails` 集合完全一致；
  * 2. 每个赋能都有非空的 title / tagline / href；
- * 3. 导航与页脚里的 href 指向的路由确实存在于 `src/app/`；
+ * 3. 导航与页脚的站内链接能在 `src/app/` 找到对应路由；
  * 4. 智能体分类 slug 唯一、名称非空，且是合法 slug。
  *
  * ── 2026-11-19 八大→六大赋能 ───────────────────────────────────────────
@@ -22,7 +22,7 @@
  *   - 「页脚 footerNav 的每一项链接可达」→ footerNav 已**不再被任何组件引用**
  *     （新的页脚是 src/components/layout/Footer.tsx，自带参考站式链接），
  *     它仍留在 config.ts 里带着已下线的 /center、/newslist —— 属于死配置。
- *     这里改成两条更强的断言：真实渲染的页脚链接必须全部可达；
+ *     这里校验真实渲染的页脚站内链接均能匹配页面路由；
  *     且 footerNav 不得被任何组件引用（避免两套链接漂移）。
  *   - 「关于页文案与 intros/advantages/visions 一致」→ /about 已换成参考站快照，
  *     那三份旧文案不再参与前台渲染（见下）。
@@ -222,11 +222,14 @@ describe('导航与页脚 · 路由存在性', () => {
     assert.equal(nav.length, 9, `导航主项应为 9 项，实际 ${nav.length}`);
   });
 
-  test('页脚（真实渲染的 Footer.tsx）每一项链接都能在 src/app/ 找到对应路由', () => {
+  test('页脚除备案查询外的链接均指向已存在的站内页面', () => {
     const footerSource = read('src/components/layout/Footer.tsx');
-    const hrefs = [...footerSource.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
-    assert.ok(hrefs.length > 0, '页脚应至少有一条链接');
-    for (const href of hrefs) {
+    const localHrefs = [...footerSource.matchAll(/href="([^"]*)"/g)]
+      .map((match) => match[1])
+      .filter((href) => href !== 'https://beian.miit.gov.cn/');
+    assert.ok(localHrefs.length > 0, '页脚应至少有一条站内链接');
+    for (const href of localHrefs) {
+      assert.match(href, /^\/(?!\/)/, `页脚链接 ${href} 应为站内路径`);
       const matched = pageRoutes.some((r) => routeMatches(r, href.split('#')[0]));
       assert.ok(matched, `页脚链接 ${href} 在 src/app/ 下没有对应路由`);
     }
