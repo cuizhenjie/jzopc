@@ -89,9 +89,21 @@ export default function Footer() {
 
         <div className="ft__bt">
           <span>© {year} {site.company}　保留所有权利</span>
-          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
-            {site.icp}
-          </a>
+          {/* 版心外侧放不下悬浮的回顶按钮时，给它留出点击空间。 */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 whitespace-nowrap max-[1312px]:pr-14">
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+              {site.icp}
+            </a>
+            <a
+              href={site.publicSecurityFiling.href}
+              className="inline-flex items-center gap-1"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img src="/images/mps-beian.png" width={18} height={20} alt="" />
+              {site.publicSecurityFiling.label}
+            </a>
+          </div>
         </div>
       </div>
     </footer>

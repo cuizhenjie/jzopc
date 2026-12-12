@@ -21,7 +21,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicChromeMode, publicNavigation, navigationMatchesPath } from '@/lib/site/navigation';
-import { nav, empowerModules } from '@/lib/site/config';
+import { nav, empowerModules, site } from '@/lib/site/config';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -267,6 +267,20 @@ describe('公开外壳边界', () => {
     );
     assert.ok(!/京ICP备\s*X/i.test(footer), 'Footer 不得残留占位备案号');
     assert.ok(!/京ICP备\s*X/i.test(config), '配置里不得残留占位备案号');
+  });
+
+  test('公安备案图标与编号共同链接到对应的公安部查询页', () => {
+    assert.deepEqual(site.publicSecurityFiling, {
+      label: '京公网安备11010602203856号',
+      href: 'https://beian.mps.gov.cn/#/query/webSearch?code=11010602203856',
+    });
+    const footer = read('src/components/layout/Footer.tsx');
+    const link = footer.match(/<a\s[^>]*href=\{site\.publicSecurityFiling\.href\}[^>]*>[\s\S]*?<\/a>/)?.[0];
+    assert.ok(link, '页脚缺少公安备案链接');
+    assert.match(link, /target="_blank"/);
+    assert.match(link, /rel="[^"]*\bnoreferrer\b[^"]*"/);
+    assert.match(link, /<img\s[^>]*src="\/images\/mps-beian\.png"[^>]*>\s*\{site\.publicSecurityFiling\.label\}/);
+    assert.ok(statSync(resolve(repoRoot, 'public/images/mps-beian.png')).size > 0);
   });
 
   test('全库（源码 + 参考站快照）不得残留占位备案号', () => {

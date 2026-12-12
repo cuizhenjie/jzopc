@@ -3,6 +3,8 @@ import aboutCopy from './about-copy.json' with { type: 'json' };
 import { publicNavigation } from '@/lib/site/navigation';
 export type { NavChild, NavItem } from '@/lib/site/navigation';
 
+const publicSecurityCode = '11010602203856';
+
 export const site = {
   name: '集智 AI OPC 社区',
   shortName: '集智 AI',
@@ -34,6 +36,10 @@ export const site = {
   },
   /** ICP 备案号（页脚展示；业务方 2026-11-10 提供，2026-11-13 更新为 -16 分号） */
   icp: '京ICP备2023030613号-16',
+  publicSecurityFiling: {
+    label: `京公网安备${publicSecurityCode}号`,
+    href: `https://beian.mps.gov.cn/#/query/webSearch?code=${publicSecurityCode}`,
+  },
 } as const;
 
 /** 品牌色（logo.svg 实测），供 canvas/shader 与内联样式使用 */
