@@ -42,7 +42,7 @@ RestrictNamespaces=true
 LockPersonality=true
 # V8 JIT 需要可执行内存。
 MemoryDenyWriteExecute=false
-# Next 的 ISR 和图片缓存需要可写；真实发布目录由发布脚本交给 jizhi。
+# 新版本由 jimei 持有，发布脚本仅给 jizhi 授予 Next 缓存目录的写权限。
 ReadWritePaths=/data/app-home/jizhi
 
 [Install]

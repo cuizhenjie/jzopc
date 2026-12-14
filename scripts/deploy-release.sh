@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# 服务器侧 · 原子发布 + 健康检查 + 自动回滚（在 Rocky 上执行）
+# 服务器侧 · 原子发布 + 健康检查 + 自动回滚（在 Rocky 上以 jimei 执行）
 #
 # 用法：
 #   bash deploy-release.sh <tarball> <release-id> [root-dir]
@@ -23,7 +23,6 @@
 #
 # ── 环境变量 ────────────────────────────────────────────────────────────
 #   PROCESS_MANAGER=systemd|pm2     默认 systemd
-#   APP_USER=jizhi                 运行服务的系统用户
 #   KEEP_RELEASES=5                保留最近几个版本（用于回滚）
 #
 set -euo pipefail
@@ -34,14 +33,14 @@ ROOT="${3:-/data/app-home/jizhi}"
 
 [[ "$RELEASE_ID" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || { echo '非法 release-id' >&2; exit 1; }
 [ "$(uname -s)" = Linux ] || { echo '发布必须在 Linux 执行' >&2; exit 1; }
-# 显式 SUDO='' 仅用于无提权的本地 fixture 测试；真实发布应 sudo 整个脚本。
-if [ "$(id -u)" -ne 0 ] && ! { [ "${SUDO+x}" = x ] && [ -z "$SUDO" ]; }; then
-    echo '请用 sudo 执行整个 deploy-release.sh' >&2
+if [ "$(id -u)" = 0 ] || [ "$(id -un)" != jimei ]; then
+    echo '仅允许使用 jimei 账号发布' >&2
     exit 1
 fi
-for command in node python3 flock; do
+for command in node python3 flock setfacl; do
     command -v "$command" >/dev/null || { echo "缺少命令：$command" >&2; exit 1; }
 done
+umask 022
 
 # 规范化部署根目录（解析符号链接）。
 #
@@ -53,11 +52,9 @@ done
 mkdir -p "$ROOT"
 ROOT="$(cd "$ROOT" && pwd -P)"
 
-APP_USER="${APP_USER:-jizhi}"
 PROCESS_MANAGER="${PROCESS_MANAGER:-systemd}"
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
 APP_PORT="${APP_PORT:-4000}"
-SERVICE_NAME="${SERVICE_NAME:-jizhi}"
 HEALTH_ATTEMPTS="${HEALTH_ATTEMPTS:-30}"     # 健康检查重试次数
 HEALTH_INTERVAL="${HEALTH_INTERVAL:-2}"       # 重试间隔（秒）
 
@@ -70,9 +67,13 @@ log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[!]\033[0m %s\n' "$*"; }
 err()  { printf '\033[1;31m[x]\033[0m %s\n' "$*" >&2; }
 
-SUDO=""
+case "$PROCESS_MANAGER" in
+    systemd|pm2) ;;
+    *) err "未知 PROCESS_MANAGER=${PROCESS_MANAGER}（systemd|pm2）"; exit 1 ;;
+esac
 [[ "$KEEP_RELEASES" =~ ^[0-9]+$ ]] && [ "$KEEP_RELEASES" -ge 2 ] || { err 'KEEP_RELEASES 必须 >= 2'; exit 1; }
-exec 9>"$ROOT/.deploy.lock"
+[ ! -L "$ROOT/.deploy.lock" ] && [ ! -L "$RELEASES" ] || { err '锁文件和 releases 不能是符号链接'; exit 1; }
+exec 9>>"$ROOT/.deploy.lock"
 flock -n 9 || { err '已有发布正在进行'; exit 1; }
 [ ! -e "$CURRENT" ] || [ -L "$CURRENT" ] || { err 'current 必须是符号链接'; exit 1; }
 if [ -e "$RELEASE_DIR" ] || [ -L "$RELEASE_DIR" ]; then
@@ -125,6 +126,11 @@ with tarfile.open(archive, 'r:gz') as tar:
         paths[name] = item
         if not (item.isfile() or item.isdir() or item.issym() or item.islnk()):
             fail('不支持的成员类型')
+        # 解包属主是 jimei，不能依赖 jizhi 与其同组。umask 只能收紧已有权限。
+        if item.isfile() or item.isdir():
+            required = 0o005 if item.isdir() else 0o004
+            if item.mode & required != required:
+                fail(f'jizhi 需要文件可读、目录可读且可遍历：{name} ({item.mode:04o})，请检查构建权限并重新打包')
         if item.issym() or item.islnk():
             links.add(name)
             target = item.linkname
@@ -178,10 +184,18 @@ for must in "server.js" ".next/static" "public"; do
     [ -e "$RELEASE_DIR/$must" ] || { err "发布包缺少 ${must}，拒绝上线"; rm -rf "$RELEASE_DIR"; exit 1; }
 done
 
-# 文件属主交给运行服务的用户（.next/cache 需要可写，否则 ISR 再生成会失败）
-if id -u "$APP_USER" >/dev/null 2>&1; then
-    chown -R "$APP_USER:$APP_USER" "$RELEASE_DIR"
-fi
+# 代码归 jimei，服务只写 Next 缓存。逐层确认真实目录后再授权，避免跟随包内链接。
+for relative in .next .next/server .next/cache .next/server/route-cache; do
+    dir="$RELEASE_DIR/$relative"
+    if [ -L "$dir" ] || { [ -e "$dir" ] && [ ! -d "$dir" ]; }; then
+        err "缓存路径必须是真实目录：$relative"
+        exit 1
+    fi
+    [ -d "$dir" ] || mkdir "$dir"
+done
+# 让服务新建的子目录继承 jimei 的清理权限，不修改其他发布文件。
+setfacl -m u:jizhi:rwx,d:u:jizhi:rwx,d:u:jimei:rwx -- \
+    "$RELEASE_DIR/.next/cache" "$RELEASE_DIR/.next/server/route-cache"
 
 # ── 3. 记录当前版本（回滚目标）──────────────────────────────────────────
 PREV_TARGET=""
@@ -218,19 +232,15 @@ atomic_symlink "$RELEASE_DIR" "$CURRENT"
 restart_service() {
     case "$PROCESS_MANAGER" in
         systemd)
-            $SUDO systemctl restart "$SERVICE_NAME"
+            systemctl --no-ask-password restart jizhi.service
             ;;
         pm2)
             # delete + start 而不是 reload：
             # pm2.config.cjs 里的 cwd 是 __dirname（= releases/<id>，真实路径），
             # 切 symlink 后 reload 仍会跑旧目录。delete+start 强制重新绑定 cwd。
-            $SUDO pm2 delete "$SERVICE_NAME" >/dev/null 2>&1 || true
-            $SUDO pm2 start "$CURRENT/pm2.config.cjs" --cwd "$CURRENT" --update-env
-            $SUDO pm2 save >/dev/null 2>&1 || true
-            ;;
-        *)
-            err "未知 PROCESS_MANAGER=${PROCESS_MANAGER}（systemd|pm2）"
-            exit 1
+            pm2 delete jizhi >/dev/null 2>&1 || true
+            pm2 start "$CURRENT/pm2.config.cjs" --cwd "$CURRENT" --update-env || return 1
+            pm2 save >/dev/null 2>&1 || true
             ;;
     esac
 }
@@ -241,9 +251,8 @@ if ! restart_service; then
     if [ -n "$PREV_TARGET" ]; then
         warn "回滚到 $PREV_TARGET"
         atomic_symlink "$PREV_TARGET" "$CURRENT"
-        restart_service || true
+        restart_service || err "回滚后仍无法启动，请查看 ${PROCESS_MANAGER} 日志"
     fi
-    err "回滚后仍无法启动，请看日志：journalctl -u $SERVICE_NAME -n 100 --no-pager"
     exit 1
 fi
 
@@ -284,12 +293,15 @@ if [ "$HEALTHY" -ne 1 ]; then
     if [ -n "$PREV_TARGET" ]; then
         warn "自动回滚到 $PREV_TARGET"
         atomic_symlink "$PREV_TARGET" "$CURRENT"
-        restart_service || true
+        if ! restart_service; then
+            err "已还原 current，但回滚重启失败，请手动检查 ${PROCESS_MANAGER} 日志"
+            exit 1
+        fi
         sleep 3
         if health_check; then
             err "已回滚到上一个版本，站点恢复正常。新版本请排查后再发布。"
         else
-            err "回滚后健康检查仍未通过 —— 手动介入：journalctl -u $SERVICE_NAME -n 200 --no-pager"
+            err "回滚后健康检查仍未通过，请查看 ${PROCESS_MANAGER} 日志"
         fi
     else
         err "首次发布且无历史版本可回滚，站点当前不可用，请手动处理"
@@ -310,8 +322,13 @@ if [ -n "$OLD_LIST" ]; then
         d="${d%/}"
         [ "$d" = "$CURRENT_REAL" ] && continue
         [ "$d" = "$PREV_TARGET" ] && continue
-        rm -rf "$d"
-        log "已删除旧版本 $(basename "$d")"
+        if [ -L "$d" ] || [ ! -O "$d" ]; then
+            warn "跳过链接或非 jimei 所有的旧版本：$d"
+        elif rm -rf -- "$d"; then
+            log "已删除旧版本 $(basename "$d")"
+        else
+            warn "清理旧版本失败，请手动检查：$d"
+        fi
     done <<< "$OLD_LIST"
 fi
 
