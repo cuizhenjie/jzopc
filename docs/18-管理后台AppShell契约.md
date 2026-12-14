@@ -76,7 +76,7 @@ typecheck 0 错；全量测试 316/316（Node 24）；`pnpm verify` 6/6；Playwr
 | 基础组件 | `src/components/admin/ui/` | button（cva+asChild）/input/textarea/label/select/checkbox/switch/badge/table/card/dialog/alert-dialog/dropdown-menu/separator/tooltip/skeleton/empty/confirm。图标一律内联 SVG（**不引入 lucide-react 等图标库**） |
 | 确认弹窗 | `admin/ui/confirm.tsx` 的 `useConfirm()` | `window.confirm` 的 Promise 化替代（AlertDialog）；表格行删除/下架统一走它 |
 | 表单原语 | `crud/ui.tsx` | **对外导出 API 不变**（Field/FormCard/SubmitBar/TagInput/Badge/inputClass…），内部底座换成 shadcn 组件；`inputClass` 与 `ui/input.tsx` 同源 |
-| 表格 | `crud/ResourceTable.tsx` + `NewsTable/LeadsTable` | shadcn Table/Card/Empty + Button 行操作；空态走 `Empty` |
+| 表格 | `src/components/admin/ui/table.tsx` + `src/components/admin/NewsTable.tsx` / `src/components/admin/LeadsTable.tsx` | shadcn Table/Card/Empty + Button 行操作；空态走 `Empty` |
 | 页面模板 | `templates/page-actions.tsx` 的 `ActionLink` | 列表页页头操作统一入口（default=新建主操作，outline=导出等次操作）；页面不再手写按钮样式字符串 |
 | 定制页 | AccountsManager（window.prompt→Dialog）/ SiteStatsManager / MediaUploader / ImageUploadField | 全部换 shadcn 底座 |
 
