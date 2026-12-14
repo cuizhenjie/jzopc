@@ -2,6 +2,10 @@ import type { BannerRow } from './blocks-runtime';
 
 export type Scene = {
   image: string;
+  /** 响应式候选（宽度描述符）。后台配图没有变体，留空即按单张加载。 */
+  srcSet?: string;
+  /** 缩略条与全屏模糊底图用的小图，缺省回落 image。 */
+  thumb?: string;
   title: string;
   alt: string;
   /** 竖屏裁切焦点；可见区域内通往相邻空间的入口。 */
@@ -9,12 +13,26 @@ export type Scene = {
   link?: { to: number; x: number; y: number };
 };
 
+/**
+ * 首屏图片按高度铺满（object-fit: cover），真实像素需求 ≈ 视口高 × 16/9，
+ * 而不是 100vw。用它写 sizes，1× 屏才不会白拉 4K，手机竖屏也不会退回小图。
+ */
+export const HERO_SIZES = '177.78vh';
+
+/** 实拍点三档素材：4K 主图（首屏 2× 屏与全屏看图）、1920 档（1× 屏）、480 缩略图。 */
+const shot = (name: string): Pick<Scene, 'image' | 'srcSet' | 'thumb'> => ({
+  image: `/images/community/${name}-3840.webp`,
+  srcSet: `/images/community/${name}-1920.webp 1920w, /images/community/${name}-3840.webp 3840w`,
+  thumb: `/images/community/${name}-480.webp`,
+});
+
+/** 首图是社区展厅，热点沿展厅 → 工位 → 办公室 → 长廊 → 路演 → 展厅单环。 */
 const rooms: Scene[] = [
-  { image: '/images/community/desks.jpg', title: '开放工位', alt: '开放办公区，工位右侧是玻璃隔断的独立办公室', focus: 64, link: { to: 1, x: 76, y: 43 } },
-  { image: '/images/community/offices.jpg', title: '独立办公室', alt: '一排带有渐变玻璃门的办公室，尽头连接开放办公区', focus: 62, link: { to: 2, x: 68, y: 60 } },
-  { image: '/images/community/corridor.jpg', title: '共创长廊', alt: '写有超级个体和集智 AI OPC 社区的长廊，远处是活动区', focus: 38, link: { to: 3, x: 77, y: 49 } },
-  { image: '/images/community/forum.jpg', title: '路演空间', alt: '路演空间内的座椅与周围的独立办公室', focus: 49, link: { to: 4, x: 70, y: 40 } },
-  { image: '/images/community/lobby.jpg', title: '社区展厅', alt: '集智 AI OPC 社区入口与品牌展示墙', focus: 29, link: { to: 0, x: 74, y: 56 } },
+  { ...shot('lobby'), title: '社区展厅', alt: '集智 AI OPC 社区入口与品牌展示墙', focus: 29, link: { to: 1, x: 74, y: 56 } },
+  { ...shot('desks'), title: '开放工位', alt: '开放办公区，工位右侧是玻璃隔断的独立办公室', focus: 64, link: { to: 2, x: 76, y: 43 } },
+  { ...shot('offices'), title: '独立办公室', alt: '一排带有渐变玻璃门的办公室，尽头连接开放办公区', focus: 62, link: { to: 3, x: 68, y: 60 } },
+  { ...shot('corridor'), title: '共创长廊', alt: '写有超级个体和集智 AI OPC 社区的长廊，远处是活动区', focus: 38, link: { to: 4, x: 77, y: 49 } },
+  { ...shot('forum'), title: '路演空间', alt: '路演空间内的座椅与周围的独立办公室', focus: 49, link: { to: 0, x: 70, y: 40 } },
 ];
 
 export function getTourScenes(banners: readonly BannerRow[]): Scene[] {

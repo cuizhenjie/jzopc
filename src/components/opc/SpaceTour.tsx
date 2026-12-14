@@ -7,10 +7,13 @@ import { Button } from '@/components/admin/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/admin/ui/dialog';
 import type { BannerRow } from '@/lib/opc/blocks-runtime';
 import { HERO_AUTOPLAY_MS, stepIndex } from '@/lib/opc/hero-carousel';
-import { getTourScenes, moveCamera, neutralCamera, photoFrame, projectHotspot, swipeDirection, touchSpan, type Camera, type Point, type Scene, type Size } from '@/lib/opc/space-tour';
+import { HERO_SIZES, getTourScenes, moveCamera, neutralCamera, photoFrame, projectHotspot, swipeDirection, touchSpan, type Camera, type Point, type Scene, type Size } from '@/lib/opc/space-tour';
 import './space-tour.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
+
+/** 缩略条与全屏模糊底图一律用小图；后台配图没有小图就回落原图。 */
+const thumbOf = (item: Scene) => item.thumb ?? item.image;
 
 function useParallax(disabled: boolean) {
   const stage = useRef<HTMLElement>(null);
@@ -140,7 +143,7 @@ function GalleryControls({ scenes, active, select, move, playing, toggle, failed
         {scenes.map((scene, i) => (
           <button key={scene.image} type="button" className="tour-thumb" aria-label={`查看${scene.title}`}
             aria-pressed={active === i} onClick={() => select(i)}>
-            <img src={scene.link ? scene.image : undefined} data-src={scene.link ? undefined : scene.image}
+            <img src={scene.link ? thumbOf(scene) : undefined} data-src={scene.link ? undefined : thumbOf(scene)}
               onError={() => failed(scene)} loading={i ? 'lazy' : 'eager'} alt="" draggable={false} />
           </button>
         ))}
@@ -282,12 +285,12 @@ function TourPhoto({ scenes, active, move, change, stop }: {
         onDoubleClick={e => { if (!(e.target as Element).closest('button')) resize(zoom === 1 ? 2 : 1, position(e)); }}>
         {change && (
           <div className="viewer-layer tour-outgoing" aria-hidden="true" key={'old-' + change.previous.image}>
-            <img className="viewer-backdrop" src={change.previous.image} alt="" draggable={false} />
+            <img className="viewer-backdrop" src={thumbOf(change.previous)} alt="" draggable={false} />
             <img className="viewer-original" src={change.previous.image} alt="" style={lastStyle} draggable={false} />
           </div>
         )}
         <div className="viewer-layer tour-incoming" key={scene.image}>
-          <img className="viewer-backdrop" src={scene.image} alt="" draggable={false} />
+          <img className="viewer-backdrop" src={thumbOf(scene)} alt="" draggable={false} />
           <img className="viewer-original" src={scene.image} alt={scene.alt} draggable={false}
             onLoad={e => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} style={photoStyle(frame)} />
         </div>
@@ -366,6 +369,11 @@ export default function SpaceTour({ banners }: { banners: BannerRow[] }) {
     const version = ++request.current;
     pending.current = target.image;
     const photo = new Image();
+    // 与首屏同一套候选，避免切换瞬间换成另一档分辨率。
+    if (target.srcSet) {
+      photo.srcset = target.srcSet;
+      photo.sizes = HERO_SIZES;
+    }
     photo.src = target.image;
     try {
       await photo.decode();
@@ -439,10 +447,10 @@ export default function SpaceTour({ banners }: { banners: BannerRow[] }) {
         <div className="tour-landscape">
           <div className="tour-pan" style={motionStyle(change)} data-change={!open && change ? (change.origin ? 'enter' : 'slide') : undefined}>
             {change && !open && (
-              <img key={'old-' + change.previous.image} src={change.previous.image} alt="" aria-hidden="true"
+              <img key={'old-' + change.previous.image} src={change.previous.image} srcSet={change.previous.srcSet} sizes={HERO_SIZES} alt="" aria-hidden="true"
                 className="tour-frame tour-outgoing" style={{ objectPosition: `${change.previous.focus}% center` }} draggable={false} />
             )}
-            <img key={scene.image} src={scene.image} alt={scene.alt} aria-hidden="false"
+            <img key={scene.image} src={scene.image} srcSet={scene.srcSet} sizes={HERO_SIZES} alt={scene.alt} aria-hidden="false"
               className="tour-frame tour-incoming" style={{ objectPosition: `${scene.focus}% center` }}
               onError={() => failed(scene)} fetchPriority="high" draggable={false} />
           </div>

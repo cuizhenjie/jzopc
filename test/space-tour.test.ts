@@ -57,10 +57,10 @@ test('快照结构变化时保留旧封面，继续更新统计、新闻和可�
   assert.match(unavailable.html, /开放日预告/);
 });
 
-test('五个拍摄点的热点形成单环，最后返回开放工位', () => {
+test('五个拍摄点的热点形成单环，首图是社区展厅并回到展厅', () => {
   const scenes = getTourScenes([]);
   assert.equal(scenes.length, 5);
-  assert.equal(scenes[0].title, '开放工位');
+  assert.equal(scenes[0].title, '社区展厅');
   const visited = new Set<number>();
   let index = 0;
   for (let i = 0; i < scenes.length; i++) {
@@ -72,6 +72,14 @@ test('五个拍摄点的热点形成单环，最后返回开放工位', () => {
   }
   assert.equal(visited.size, scenes.length);
   assert.equal(index, 0);
+});
+
+test('实拍点带 4K 主图、响应式候选与独立缩略图', () => {
+  for (const scene of getTourScenes([])) {
+    assert.match(scene.image, /^\/images\/community\/[a-z]+-3840\.webp$/);
+    assert.match(scene.srcSet ?? '', /^\/images\/community\/[a-z]+-1920\.webp 1920w, \/images\/community\/[a-z]+-3840\.webp 3840w$/);
+    assert.match(scene.thumb ?? '', /^\/images\/community\/[a-z]+-480\.webp$/);
+  }
 });
 
 test('导览按图片去重，保留首次配置的标题并为留白提供默认标题', () => {
