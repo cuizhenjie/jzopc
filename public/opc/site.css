@@ -167,6 +167,17 @@
 .opc-site #why .numlist { gap: 0; }
 .opc-site #why .numlist li { padding: 14px 0; border-bottom: 1px solid rgb(255 255 255 / 18%); }
 .opc-site #why .numlist .n { color: var(--mint); font-weight: 500; font-size: 14px; background: none; border: none; }
+/* 平台优势 / 愿景并排两栏：每栏是 eyebrow → h2 → 段落 → 四项编号清单。
+   右栏段落文案更长，窗口一窄就多折一行，把右栏的四项整体推低一行，看着「左右没对齐」。
+   用 subgrid 把两栏的四块内容落到同一组网格行：段落行高取两栏中较高者，
+   两边的四项从同一条水平线开始。只在并排布局（>720px）生效，窄屏单列保持原样堆叠。 */
+@media (min-width: 721px) {
+  .opc-site #why .grid.g2 { grid-template-rows: auto auto auto auto; row-gap: 0 !important; }
+  .opc-site #why .grid.g2 > div { display: grid; grid-template-rows: subgrid; grid-row: 1 / span 4; }
+  /* 窄窗口下两栏文案折行数不同（右栏第 1 项更长），行高就会各走各的。
+     让清单自身等分行高：两栏清单撑到同一高度后，四项逐条落在同一条水平线上。 */
+  .opc-site #why .numlist { grid-auto-rows: 1fr; }
+}
 .opc-site #market .card { border: 0; border-radius: 0; padding: 12px 0 !important; border-top: 1px solid var(--line); }
 .opc-site #market .split__media { aspect-ratio: 1.04; }
 .opc-site #news { background: var(--bg); padding-top: clamp(60px,6.8vw,110px); }
